@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+	<TargetFramework>net6.0</TargetFramework>
+    <Version>0.1.0</Version>
+    <Description>Contains the SQLite Conntector for Entity Framework Core.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="5.0.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Xpleria.DataModel.EFCore\Xpleria.DataModel.EFCore.csproj" />
+  </ItemGroup>
+
+</Project>

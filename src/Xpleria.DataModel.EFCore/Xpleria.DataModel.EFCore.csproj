@@ -1,0 +1,18 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+	<TargetFramework>net6.0</TargetFramework>
+    <Version>0.1.0</Version>
+    <Description>Contains the core Entity Framework functionality for a data model.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+	<PackageReference Include="Microsoft.EntityFrameworkCore" Version="5.0.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Xpleria.DataModel.EFCore.Abstractions\Xpleria.DataModel.EFCore.Abstractions.csproj" />
+    <ProjectReference Include="..\Xpleria.DataModel\Xpleria.DataModel.csproj" />
+  </ItemGroup>
+
+</Project>

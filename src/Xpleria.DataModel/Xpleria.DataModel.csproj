@@ -1,0 +1,18 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>netcoreapp3.1;net6.0</TargetFrameworks>
+    <Version>0.1.0</Version>
+    <Description>Contains the core functionality required for a data model.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Lamar" Version="$(LamarPkgVer)" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="6.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Xpleria.DataModel.Abstractions\Xpleria.DataModel.Abstractions.csproj" />
+  </ItemGroup>
+
+</Project>
