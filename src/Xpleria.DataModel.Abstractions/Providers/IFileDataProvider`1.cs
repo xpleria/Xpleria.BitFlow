@@ -6,34 +6,38 @@
 namespace Xpleria.DataModel.Providers
 {
     using System;
-    using System.Collections.Generic;
 
     /// <summary>
-    /// A generic interface for a file Provider
+    /// A generic interface for a file Provider.
     /// </summary>
-    public interface IFileDataProvider<TKey, TFileDataModel> : IFileDataProvider<TKey>
+    /// <typeparam name="TKey">The type of the key of the file data provider.</typeparam>
+    public interface IFileDataProvider<TKey>
     {
         /// <summary>
-        /// Gets all data entries.
+        /// Gets the folder path where the files are stored.
         /// </summary>
-        /// <returns>Returns the list of all data entries, 
-        /// empty list if no entries exist.</returns>
-        IEnumerable<TFileDataModel> GetAll();
-
+        string ProviderFolder { get; }
 
         /// <summary>
-        /// Filters a sequence of values based on a predicate.
+        /// Adds a file to the data provider source.
         /// </summary>
-        /// <param name="predicate">A function to test each element for a condition.</param>
-        /// <returns>An <see cref="IEnumerable{TDataType}"/> that contains elements from the input
-        /// sequence that satisfy the condition.</returns>
-        IEnumerable<TFileDataModel> Where(Func<TFileDataModel, bool> predicate);
+        /// <param name="filePath">The original path to the file.</param>
+        /// <returns>Returns the ID of the data model. -1 if operation fails.</returns>
+        TKey? AddFile(string filePath);
 
         /// <summary>
-        /// Gets the data entry corresponding to the given ID.
+        /// Deletes a file and other associated files from the data provider source.
         /// </summary>
-        /// <param name="id">The ID of the data entry that is to be fetched.</param>
-        /// <returns>Returns the data corresponding to the given ID, null if not found.</returns>
-        TFileDataModel? GetOne(TKey id);
+        /// <param name="id">The ID of the model.</param>
+        /// <returns>Returns whether the operation was successful.</returns>
+        bool DeleteFile(TKey id);
+
+        /// <summary>
+        /// Updates the file of a data model in the data provider source.
+        /// </summary>
+        /// <param name="filePath">The original path to the file.</param>
+        /// <param name="id">The ID of the model.</param>
+        /// <returns>Returns whether the operation was successful.</returns>
+        bool UpdateFile(string filePath, TKey id);
     }
 }

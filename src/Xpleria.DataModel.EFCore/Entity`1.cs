@@ -12,18 +12,16 @@ namespace Xpleria.DataModel.EFCore
     /// <summary>
     /// The base class for a wrapper entity.
     /// </summary>
+    /// <typeparam name="TKey">The type of the key of the entity.</typeparam>
     public abstract class Entity<TKey> : IEntity<TKey>
     {
         private DateTime lastUpdated = DateTime.UtcNow;
 
         /// <summary>
-        /// Initializes a new instance of the <see cref="Entity"/> class.
+        /// Initializes a new instance of the <see cref="Entity{TKey}"/> class.
         /// </summary>
-        /// <param name="id"></param>
-        protected Entity(TKey id)
-        {
-            this.Id = id;
-        }
+        /// <param name="id">The ID of the entity.</param>
+        protected Entity(TKey id) => this.Id = id;
 
         /// <summary>
         /// Gets or sets the UID of the entity.

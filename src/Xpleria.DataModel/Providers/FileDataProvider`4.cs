@@ -51,7 +51,7 @@ namespace Xpleria.DataModel.Providers
         }
 
         /// <summary>
-        /// Gets the folder path where the files are stored.
+        /// Gets or sets the folder path where the files are stored.
         /// </summary>
         public string ProviderFolder { get; protected set; }
 
@@ -63,7 +63,7 @@ namespace Xpleria.DataModel.Providers
                 return this.StateProvider.ExecuteThreadSafe(() => this.AddFileInternal(dataObject.FileName, dataObject.Id, dataObject.LastUpdated).Id);
             }
 
-            return this.StateProvider.ExecuteThreadSafe(() => base.AddInternal(dataObject));
+            return this.StateProvider.ExecuteThreadSafe(() => this.AddInternal(dataObject));
         }
 
         /// <summary>
@@ -73,11 +73,12 @@ namespace Xpleria.DataModel.Providers
         /// <returns>Returns the ID of the data model. -1 if operation fails.</returns>
         public TKey? AddFile(string filePath)
         {
+#pragma warning disable IDE0022 // Use expression body for methods
             return this.StateProvider.ExecuteThreadSafe(() =>
             {
                 var key = this.GetNextId();
                 var model = this.AddFileInternal(filePath, key);
-                return model == null ? default : base.AddInternal(model);
+                return model == null ? default : this.AddInternal(model);
             });
         }
 
@@ -86,7 +87,7 @@ namespace Xpleria.DataModel.Providers
         {
             return this.StateProvider.ExecuteThreadSafe(() =>
             {
-                if (!base.DeleteInternal(id))
+                if (!this.DeleteInternal(id))
                 {
                     return false;
                 }
@@ -94,6 +95,7 @@ namespace Xpleria.DataModel.Providers
                 this.DeleteFileInternal(id);
                 return true;
             });
+#pragma warning restore IDE0022 // Use expression body for methods
         }
 
         /// <summary>
@@ -101,18 +103,16 @@ namespace Xpleria.DataModel.Providers
         /// </summary>
         /// <param name="id">The ID of the model.</param>
         /// <returns>Returns whether the operation was successful.</returns>
-        public virtual bool DeleteFile(TKey id)
-        {
-            return this.StateProvider.ExecuteThreadSafe(() => this.DeleteFileInternal(id));
-        }
+        public virtual bool DeleteFile(TKey id) => this.StateProvider.ExecuteThreadSafe(() => this.DeleteFileInternal(id));
 
         /// <inheritdoc/>
         public override bool Update(TDataType dataObject)
         {
+#pragma warning disable IDE0022 // Use expression body for methods
             return this.StateProvider.ExecuteThreadSafe(() =>
             {
                 this.UpdateFileInternal(dataObject.FileName, dataObject.Id, dataObject.LastUpdated);
-                if (!base.UpdateInternal(dataObject))
+                if (!this.UpdateInternal(dataObject))
                 {
                     return false;
                 }
@@ -134,6 +134,7 @@ namespace Xpleria.DataModel.Providers
                 this.DeleteFileInternal(id);
                 return base.Update(this.AddFileInternal(filePath, id));
             });
+#pragma warning restore IDE0022 // Use expression body for methods
         }
 
         /// <summary>

@@ -1,5 +1,5 @@
 ﻿// -------------------------------------------------------------------------------
-// <copyright file="IFileDataModel.cs" company="Xpleria.com">
+// <copyright file="IFileDataModel`1.cs" company="Xpleria.com">
 //   Copyright (c) 2021 Xpleria.com. All rights reserved.
 // </copyright>
 // -------------------------------------------------------------------------------

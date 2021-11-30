@@ -38,10 +38,7 @@ namespace Xpleria.DataModel.EFCore.Providers
         /// <param name="container">The IoC Container.</param>
         /// <param name="logger">The logging service.</param>
         public DbProvider(IContainer container, ILogger<DbProvider<TKey, TDataType, TEntity, TReceiver, TStateProvider, TTable>> logger)
-            : base (container, logger)
-        {
-            this.EntityTable = container.GetInstance<TTable>();
-        }
+            : base(container, logger) => this.EntityTable = container.GetInstance<TTable>();
 
         /// <summary>
         /// Gets the entity table class.
@@ -116,6 +113,17 @@ namespace Xpleria.DataModel.EFCore.Providers
             return queryable.ToList().Select(e => this.Map(e));
         }
 
+        /// <inheritdoc/>
+        public IEnumerable<TDataType> ExecuteQuery(Func<IQueryable<TEntity>, IQueryable<TEntity>> query)
+        {
+            var entities = this.EntityTable.AsQueryable();
+            entities = query?.Invoke(entities) ?? entities;
+            foreach (var entity in entities)
+            {
+                yield return this.Map(entity);
+            }
+        }
+
         /// <summary>
         /// Gets all existing data entries. Executes the operation in a lock statement
         /// using <see cref="StateProvider.ExecuteThreadSafe(Action)"/>.
@@ -144,14 +152,14 @@ namespace Xpleria.DataModel.EFCore.Providers
         /// Maps the given entity to the data object.
         /// </summary>
         /// <param name="entity">The entity object to be mapped.</param>
-        /// <returns></returns>
+        /// <returns>Returns the mapped data model object.</returns>
         public abstract TDataType Map(TEntity entity);
 
         /// <summary>
         /// Maps the given data object to the entity.
         /// </summary>
         /// <param name="dataObject">The data object to be mapped.</param>
-        /// <returns></returns>
+        /// <returns>Returns the mapped data model object.</returns>
         public abstract TEntity Map(TDataType dataObject);
 
         /// <summary>
@@ -176,20 +184,13 @@ namespace Xpleria.DataModel.EFCore.Providers
         }
 
         /// <inheritdoc/>
-        public IEnumerable<TDataType> ExecuteQuery(Func<IQueryable<TEntity>, IQueryable<TEntity>> query)
+        public IEnumerable<TDataType> Where(Func<TEntity, bool> predicate)
         {
-            var entities = this.EntityTable.AsQueryable();
-            entities = query?.Invoke(entities) ?? entities;
-            foreach (var entity in entities)
+            var enumerable = this.EntityTable.AsQueryable().Where(predicate);
+            foreach (var entity in enumerable)
             {
                 yield return this.Map(entity);
             }
-        }
-
-        /// <inheritdoc/>
-        public IEnumerable<TDataType> Where(Func<TEntity, bool> predicate)
-        {
-            throw new NotImplementedException();
         }
 
         /// <summary>
@@ -293,9 +294,11 @@ namespace Xpleria.DataModel.EFCore.Providers
         /// empty list if no entries exist.</returns>
         protected virtual IEnumerable<TDataType> GetAllInternal()
         {
-            return (from entity in this.EntityTable.GetAll().ToList()
+#pragma warning disable IDE0022 // Use expression body for methods
+            return from entity in this.EntityTable.GetAll().ToList()
                     where entity is not null
-                    select this.Map(entity));
+                    select this.Map(entity);
+#pragma warning restore IDE0022 // Use expression body for methods
         }
 
         /// <summary>
@@ -305,10 +308,7 @@ namespace Xpleria.DataModel.EFCore.Providers
         /// </summary>
         /// <param name="id">The ID of the data entry that is to be fetched.</param>
         /// <returns>Returns the data corresponding to the given ID, null if not found.</returns>
-        protected virtual TDataType? GetOneInternal(TKey id)
-        {
-            return this.EntityTable.GetOne(id) is TEntity entity ? this.Map(entity) : default;
-        }
+        protected virtual TDataType? GetOneInternal(TKey id) => this.EntityTable.GetOne(id) is TEntity entity ? this.Map(entity) : default;
 
         /// <summary>
         /// Updates the given data in the database corresponding to the entry given
@@ -333,7 +333,7 @@ namespace Xpleria.DataModel.EFCore.Providers
                 this.StateProvider.Updated(dataObject);
                 foreach (var receiver in this.Receivers)
                 {
-                    receiver.Updated(dataObject);// The entity could contain more updates based on database relations or restrictions
+                    receiver.Updated(dataObject); // The entity could contain more updates based on database relations or restrictions
                 }
             }
 

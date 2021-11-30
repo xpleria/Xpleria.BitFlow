@@ -19,7 +19,8 @@ namespace Xpleria.DataModel.EFCore
         /// Initializes a new instance of the <see cref="Entity"/> class.
         /// property.
         /// </summary>
-        public Entity()
+        protected Entity()
+            : base(Guid.NewGuid())
         {
         }
 

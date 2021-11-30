@@ -28,6 +28,14 @@ namespace Xpleria.DataModel.EFCore.Providers
         IEnumerable<TDataType> ExecuteQuery(Action<IQueryable<TEntity>> query);
 
         /// <summary>
+        /// Executes the given query and returns an enumerable of the result.
+        /// </summary>
+        /// <param name="query">A function that executes the query.</param>
+        /// <returns>An <see cref="IEnumerable{TDataType}"/> that contains elements from the
+        /// data set that is a result of the executed query.</returns>
+        IEnumerable<TDataType> ExecuteQuery(Func<IQueryable<TEntity>, IQueryable<TEntity>> query);
+
+        /// <summary>
         /// Maps the given entity to the data object.
         /// </summary>
         /// <param name="entity">The entity object to be mapped.</param>

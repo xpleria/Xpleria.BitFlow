@@ -1,5 +1,5 @@
 ﻿// -------------------------------------------------------------------------------
-// <copyright file="IEntityTable`1.cs" company="Xpleria.com">
+// <copyright file="IEntityTable`2.cs" company="Xpleria.com">
 //   Copyright (c) 2021 Xpleria.com. All rights reserved.
 // </copyright>
 // -------------------------------------------------------------------------------

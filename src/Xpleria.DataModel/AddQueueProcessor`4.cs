@@ -1,5 +1,5 @@
 ﻿// -------------------------------------------------------------------------------
-// <copyright file="AddQueueProcessor`3.cs" company="Xpleria.com">
+// <copyright file="AddQueueProcessor`4.cs" company="Xpleria.com">
 //   Copyright (c) 2021 Xpleria.com. All rights reserved.
 // </copyright>
 // -------------------------------------------------------------------------------
@@ -102,10 +102,7 @@ namespace Xpleria.DataModel.Providers
         }
 
         /// <inheritdoc/>
-        public void SetCancellationToken(CancellationToken cancellationToken)
-        {
-            this.cancellationToken = cancellationToken;
-        }
+        public void SetCancellationToken(CancellationToken cancellationToken) => this.cancellationToken = cancellationToken;
 
         /// <summary>
         /// Performs application-defined tasks associated with freeing, releasing, or resetting unmanaged resources.
@@ -155,9 +152,6 @@ namespace Xpleria.DataModel.Providers
             }
         }
 
-        private void StartQueueProcessorTask()
-        {
-            this.queueProcessorTask = Task.Factory.StartNew(() => this.QueueProcessor(), TaskCreationOptions.LongRunning);
-        }
+        private void StartQueueProcessorTask() => this.queueProcessorTask = Task.Factory.StartNew(() => this.QueueProcessor(), TaskCreationOptions.LongRunning);
     }
 }

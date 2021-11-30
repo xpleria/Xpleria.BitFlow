@@ -1,5 +1,5 @@
 ﻿// -------------------------------------------------------------------------------
-// <copyright file="EntityTable`2.cs" company="Xpleria.com">
+// <copyright file="EntityTable`3.cs" company="Xpleria.com">
 //   Copyright (c) 2021 Xpleria.com. All rights reserved.
 // </copyright>
 // -------------------------------------------------------------------------------
@@ -100,10 +100,7 @@ namespace Xpleria.DataModel.EFCore
 
         /// <inheritdoc/>
         /// <exception cref="InvalidOperationException">Delete operation is not allowed.</exception>
-        public virtual IEntityTable<TKey, TEntity> Delete(TKey id, bool softDelete = true)
-        {
-            return this.Delete(id, softDelete, false);
-        }
+        public virtual IEntityTable<TKey, TEntity> Delete(TKey id, bool softDelete = true) => this.Delete(id, softDelete, false);
 
         /// <inheritdoc/>
         /// <exception cref="InvalidOperationException">Delete operation is not allowed.</exception>
@@ -137,22 +134,13 @@ namespace Xpleria.DataModel.EFCore
         }
 
         /// <inheritdoc/>
-        public virtual IEnumerable<TEntity> GetAll()
-        {
-            return this.GetAll(null);
-        }
+        public virtual IEnumerable<TEntity> GetAll() => this.GetAll(null);
 
         /// <inheritdoc/>
-        public virtual IEnumerable<TEntity> GetAll(bool excludeRelatedEntities = false)
-        {
-            return this.GetAll(null, excludeRelatedEntities);
-        }
+        public virtual IEnumerable<TEntity> GetAll(bool excludeRelatedEntities = false) => this.GetAll(null, excludeRelatedEntities);
 
         /// <inheritdoc/>
-        public virtual IEnumerable<TEntity> GetAll(Func<TEntity, bool>? predicate)
-        {
-            return this.GetAll(predicate, false);
-        }
+        public virtual IEnumerable<TEntity> GetAll(Func<TEntity, bool>? predicate) => this.GetAll(predicate, false);
 
         /// <inheritdoc/>
         public virtual IEnumerable<TEntity> GetAll(Func<TEntity, bool>? predicate, bool excludeRelatedEntities = false)
@@ -182,6 +170,7 @@ namespace Xpleria.DataModel.EFCore
             return list.Select(e => this.GetHook(e)).Where(e => e != null);
         }
 
+#pragma warning disable IDE0022 // Use expression body for methods
         /// <inheritdoc/>
         public virtual IEnumerable<TEntity> GetMultiple(int count, DateTime? lastUpdated)
         {
@@ -223,6 +212,7 @@ namespace Xpleria.DataModel.EFCore
         {
             return this.GetMultiple(count, lastUpdated, predicate, (queryable) => queryable.OrderByDescending(e => e.LastUpdated), false);
         }
+#pragma warning restore IDE0022 // Use expression body for methods
 
         /// <inheritdoc/>
         public virtual IEnumerable<TEntity> GetMultiple(int count, DateTime? lastUpdated, Func<TEntity, bool>? predicate, Func<IQueryable<TEntity>, IOrderedQueryable<TEntity>> orderBy, bool excludeRelatedEntities = false)
@@ -243,7 +233,6 @@ namespace Xpleria.DataModel.EFCore
             var dbSet = context.Set<TEntity>();
             try
             {
-                ;
                 list = orderBy((excludeRelatedEntities ? dbSet : this.Include(dbSet)).Where(x => x.LastUpdated > (lastUpdated ?? DateTime.MinValue.ToUniversalTime())));
                 if (predicate is not null)
                 {
@@ -261,10 +250,7 @@ namespace Xpleria.DataModel.EFCore
         }
 
         /// <inheritdoc/>
-        public virtual TEntity? GetOne(TKey id)
-        {
-            return this.GetOne(id, false);
-        }
+        public virtual TEntity? GetOne(TKey id) => this.GetOne(id, false);
 
         /// <inheritdoc/>
         public virtual TEntity? GetOne(TKey id, bool excludeRelatedEntities = false)
@@ -307,10 +293,7 @@ namespace Xpleria.DataModel.EFCore
         }
 
         /// <inheritdoc/>
-        public virtual IEntityTable<TKey, TEntity> Update(TEntity entity)
-        {
-            return this.Update(entity, false);
-        }
+        public virtual IEntityTable<TKey, TEntity> Update(TEntity entity) => this.Update(entity, false);
 
         /// <inheritdoc/>
         public virtual IEntityTable<TKey, TEntity> Update(TEntity entity, bool excludeRelatedEntities = false)
@@ -351,10 +334,7 @@ namespace Xpleria.DataModel.EFCore
         /// </summary>
         /// <param name="entity">The entity object.</param>
         /// <returns>Whether the operation may proceed.</returns>
-        protected virtual bool AddHook(TEntity entity)
-        {
-            return true;
-        }
+        protected virtual bool AddHook(TEntity entity) => true;
 
         /// <summary>
         /// Executes add hook for each entity in the list and returns a list
@@ -362,20 +342,14 @@ namespace Xpleria.DataModel.EFCore
         /// </summary>
         /// <param name="entityList">The list of entities.</param>
         /// <returns>Whether the operation may proceed.</returns>
-        protected virtual IEnumerable<TEntity> AddRangeHook(IEnumerable<TEntity> entityList)
-        {
-            return entityList.Where(e => this.AddHook(e));
-        }
+        protected virtual IEnumerable<TEntity> AddRangeHook(IEnumerable<TEntity> entityList) => entityList.Where(e => this.AddHook(e));
 
         /// <summary>
         /// An empty add hook. Override to implement.
         /// </summary>
         /// <param name="entity">The entity object.</param>
         /// <returns>Whether the operation may proceed.</returns>
-        protected virtual bool DeleteHook(TEntity entity)
-        {
-            return true;
-        }
+        protected virtual bool DeleteHook(TEntity entity) => true;
 
         /// <summary>
         /// Gets the context object for the database.
@@ -388,20 +362,14 @@ namespace Xpleria.DataModel.EFCore
         /// </summary>
         /// <param name="entity">The entity object.</param>
         /// <returns>The entity object to be returned.</returns>
-        protected virtual TEntity GetHook(TEntity entity)
-        {
-            return entity;
-        }
+        protected virtual TEntity GetHook(TEntity entity) => entity;
 
         /// <summary>
         /// Override this method to include related entities.
         /// </summary>
         /// <param name="dbSet">The DB Set of the entity.</param>
         /// <returns>The <see cref="IQueryable{T}"/> object of the DB Set.</returns>
-        protected virtual IQueryable<TEntity> Include(IQueryable<TEntity> dbSet)
-        {
-            return dbSet;
-        }
+        protected virtual IQueryable<TEntity> Include(IQueryable<TEntity> dbSet) => dbSet;
 
         /// <summary>
         /// An empty update hook. Override this method to update the tracked entity
@@ -410,9 +378,6 @@ namespace Xpleria.DataModel.EFCore
         /// <param name="trackedEntity">Tracked Entity.</param>
         /// <param name="newEntity">New Entity.</param>
         /// <returns>Whether the operation may proceed.</returns>
-        protected virtual bool UpdateHook(TEntity trackedEntity, TEntity newEntity)
-        {
-            return true;
-        }
+        protected virtual bool UpdateHook(TEntity trackedEntity, TEntity newEntity) => true;
     }
 }

@@ -1,5 +1,5 @@
 ﻿// -------------------------------------------------------------------------------
-// <copyright file="IReadOnlyDataProvider`1.cs" company="Xpleria.com">
+// <copyright file="IReadOnlyDataProvider`2.cs" company="Xpleria.com">
 //   Copyright (c) 2021 Xpleria.com. All rights reserved.
 // </copyright>
 // -------------------------------------------------------------------------------
@@ -43,7 +43,7 @@ namespace Xpleria.DataModel.Providers
         /// <summary>
         /// Gets all data entries.
         /// </summary>
-        /// <returns>Returns the list of all data entries, 
+        /// <returns>Returns the list of all data entries,
         /// empty list if no entries exist.</returns>
         IEnumerable<TDataType> GetAll();
 
