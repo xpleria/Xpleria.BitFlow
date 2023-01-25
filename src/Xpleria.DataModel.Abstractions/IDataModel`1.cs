@@ -3,15 +3,15 @@
 //   Copyright (c) 2021 Xpleria.com. All rights reserved.
 // </copyright>
 // -------------------------------------------------------------------------------
-namespace Xpleria.DataModel
-{
-    using System;
 
-    /// <summary>
-    /// An interface for a database entity.
-    /// </summary>
-    /// <typeparam name="TKey">The type of key used by the model.</typeparam>
-    public interface IDataModel<TKey> : IIndexedModel<TKey>, IBaseModel
-    {
-    }
+namespace Xpleria.DataModel;
+
+using System;
+
+/// <summary>
+/// An interface for a database entity.
+/// </summary>
+/// <typeparam name="TKey">The type of key used by the model.</typeparam>
+public interface IDataModel<TKey> : IIndexedModel<TKey>, IBaseModel
+{
 }

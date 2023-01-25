@@ -3,16 +3,17 @@
 //   Copyright (c) 2021 Xpleria.com. All rights reserved.
 // </copyright>
 // -------------------------------------------------------------------------------
-namespace Xpleria.DataModel.EFCore
+
+namespace Xpleria.DataModel.EFCore;
+
+/// <summary>
+/// An interface for a database entity.
+/// </summary>
+/// <typeparam name="TKey">The type of key used by the entity.</typeparam>
+public interface IBaseEntity<TKey>
 {
     /// <summary>
-    /// An interface for a database entity.
+    /// Gets or sets the UID of the entity.
     /// </summary>
-    public interface IBaseEntity<TKey>
-    {
-        /// <summary>
-        /// Gets the UID of the entity.
-        /// </summary>
-        TKey Id { get; set; }
-    }
+    TKey Id { get; set; }
 }
