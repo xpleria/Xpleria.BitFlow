@@ -81,26 +81,7 @@ public class MemoryReadOnlyDataProvider<TKey, TDataType, TReceiver, TDataStore, 
     /// to the data that was added.</returns>
     protected virtual TKey AddInternal(TDataType dataObject)
     {
-        TKey id;
-        if (dataObject is IIndexedModel<TKey> indexedModel)
-        {
-            var defaultKey = default(TKey);
-            if (defaultKey is null || EqualityComparer<TKey>.Default.Equals(indexedModel.Id, defaultKey))
-            {
-                id = this.GetNextId();
-                indexedModel.Id = id;
-            }
-            else
-            {
-                id = indexedModel.Id;
-            }
-        }
-        else
-        {
-            id = this.GetNextId();
-        }
-
-        this.DataStore.Add(id, dataObject);
+        var id = this.AddToStore(dataObject);
         this.StateProvider.Added(dataObject);
 
         // TODO: Move receiver notification to a separate long running task.
@@ -124,13 +105,7 @@ public class MemoryReadOnlyDataProvider<TKey, TDataType, TReceiver, TDataStore, 
         var list = new List<TDataType>();
         foreach (var dataObject in dataObjects)
         {
-            var id = this.GetNextId();
-            if (dataObject is IIndexedModel<TKey> indexedModel)
-            {
-                indexedModel.Id = id;
-            }
-
-            this.DataStore.Add(id, dataObject);
+            this.AddToStore(dataObject);
             list.Add(dataObject);
         }
 
@@ -143,6 +118,23 @@ public class MemoryReadOnlyDataProvider<TKey, TDataType, TReceiver, TDataStore, 
         }
 
         return list.Count;
+    }
+
+    /// <summary>
+    /// Adds the given data object to the store.
+    /// </summary>
+    /// <param name="dataObject">The data object.</param>
+    /// <returns>The key of the data object that was added.</returns>
+    protected virtual TKey AddToStore(TDataType dataObject)
+    {
+        var id = this.GetNextId(dataObject);
+        if (dataObject is IIndexedModel<TKey> indexedModel)
+        {
+            indexedModel.Id = id;
+        }
+
+        this.DataStore.Add(id, dataObject);
+        return id;
     }
 
     /// <summary>
@@ -163,6 +155,7 @@ public class MemoryReadOnlyDataProvider<TKey, TDataType, TReceiver, TDataStore, 
     /// Gets the next ID to be used for insert.
     /// </summary>
     /// <returns>Returns the next ID to be used for insert.</returns>
+    /// <exception cref="NotImplementedException">If the type of the key is not supported and the method is not overriden in the derived class.</exception>
     protected virtual TKey GetNextId()
     {
         TKey? id = default;
@@ -176,5 +169,21 @@ public class MemoryReadOnlyDataProvider<TKey, TDataType, TReceiver, TDataStore, 
         }
 
         throw new NotImplementedException($"Key generation for type {typeof(TKey)} is not implemented.");
+    }
+
+    /// <summary>
+    /// Gets the next ID to be used for insert.
+    /// </summary>
+    /// <param name="dataObject">The data object.</param>
+    /// <returns>Returns the next ID to be used for insert.</returns>
+    /// <exception cref="NotImplementedException">If the type of the key is not supported and the method is not overriden in the derived class.</exception>
+    protected virtual TKey GetNextId(TDataType dataObject)
+    {
+        if (dataObject is IIndexedModel<TKey> indexedModel && !EqualityComparer<TKey>.Default.Equals(indexedModel.Id, default))
+        {
+            return indexedModel.Id;
+        }
+
+        return this.GetNextId();
     }
 }
