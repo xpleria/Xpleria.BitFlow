@@ -33,7 +33,7 @@ public class MemoryDataProvider<TKey, TDataType, TReceiver, TDataStore, TStatePr
     /// </summary>
     /// <param name="container">The IoC Container.</param>
     /// <param name="logger">The logging service.</param>
-    protected MemoryDataProvider(IContainer container, ILogger<MemoryDataProvider<TKey, TDataType, TReceiver, TDataStore, TStateProvider>> logger)
+    public MemoryDataProvider(IContainer container, ILogger<MemoryDataProvider<TKey, TDataType, TReceiver, TDataStore, TStateProvider>> logger)
         : base(container, logger)
     {
     }

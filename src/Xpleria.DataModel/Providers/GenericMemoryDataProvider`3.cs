@@ -28,7 +28,7 @@ public class GenericMemoryDataProvider<TKey, TDataType, TReceiver> : GenericMemo
     /// </summary>
     /// <param name="container">The IoC Container.</param>
     /// <param name="logger">The logging service.</param>
-    protected GenericMemoryDataProvider(IContainer container, ILogger<GenericMemoryDataProvider<TKey, TDataType, TReceiver>> logger)
+    public GenericMemoryDataProvider(IContainer container, ILogger<GenericMemoryDataProvider<TKey, TDataType, TReceiver>> logger)
         : base(container, logger)
     {
     }

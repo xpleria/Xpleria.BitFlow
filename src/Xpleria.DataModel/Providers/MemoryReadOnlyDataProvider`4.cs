@@ -32,7 +32,7 @@ public class MemoryReadOnlyDataProvider<TKey, TDataType, TReceiver, TDataStore> 
     /// </summary>
     /// <param name="container">The IoC Container.</param>
     /// <param name="logger">The logging service.</param>
-    protected MemoryReadOnlyDataProvider(IContainer container, ILogger<MemoryReadOnlyDataProvider<TKey, TDataType, TReceiver, TDataStore>> logger)
+    public MemoryReadOnlyDataProvider(IContainer container, ILogger<MemoryReadOnlyDataProvider<TKey, TDataType, TReceiver, TDataStore>> logger)
         : base(container, logger)
     {
     }

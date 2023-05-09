@@ -12,7 +12,7 @@ using System;
 /// The base class for a data model.
 /// </summary>
 /// <typeparam name="TKey">The type of the key.</typeparam>
-public abstract class DataModel<TKey> : BaseModel, IDataModel<TKey>
+public class DataModel<TKey> : BaseModel, IDataModel<TKey>
 {
     /// <summary>
     /// Initializes a new instance of the <see cref="DataModel{TKey}"/> class.
@@ -25,7 +25,7 @@ public abstract class DataModel<TKey> : BaseModel, IDataModel<TKey>
     /// </summary>
     /// <param name="id">The unique identifier of the model.</param>
     /// <param name="lastUpdated">The timestamp at which the model was last updated.</param>
-    protected DataModel(TKey id, DateTime lastUpdated)
+    public DataModel(TKey id, DateTime lastUpdated)
         : base(lastUpdated) => this.Id = id;
 
     /// <inheritdoc/>

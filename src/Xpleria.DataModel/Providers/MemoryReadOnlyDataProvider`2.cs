@@ -28,7 +28,7 @@ public class MemoryReadOnlyDataProvider<TKey, TDataType> : MemoryReadOnlyDataPro
     /// </summary>
     /// <param name="container">The IoC Container.</param>
     /// <param name="logger">The logging service.</param>
-    protected MemoryReadOnlyDataProvider(IContainer container, ILogger<MemoryReadOnlyDataProvider<TKey, TDataType>> logger)
+    public MemoryReadOnlyDataProvider(IContainer container, ILogger<MemoryReadOnlyDataProvider<TKey, TDataType>> logger)
         : base(container, logger)
     {
     }
