@@ -33,7 +33,7 @@ public abstract class ReadOnlyDataProvider<TKey, TDataType, TReceiver, TStatePro
     {
         this.Container = container ?? throw new ArgumentNullException(nameof(container));
         this.Logger = logger ?? throw new ArgumentNullException(nameof(logger));
-        this.StateProvider = this.GetStateProvider();
+        this.StateProvider = this.Container.GetInstance<TStateProvider>();
 
         // TODO: Add try catch
         this.Receivers = this.Container.GetAllInstances<TReceiver>();
@@ -78,12 +78,6 @@ public abstract class ReadOnlyDataProvider<TKey, TDataType, TReceiver, TStatePro
 
     /// <inheritdoc/>
     public abstract IEnumerable<TDataType> Where(Func<TDataType, bool> predicate);
-
-    /// <summary>
-    /// Gets the state provider instance to be used.
-    /// </summary>
-    /// <returns>The state provider instance to be used.</returns>
-    protected virtual TStateProvider GetStateProvider() => this.Container.GetInstance<TStateProvider>();
 
     /// <summary>
     /// This method is called inside the state provider lock and is called only once.

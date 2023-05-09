@@ -23,10 +23,10 @@ using Xpleria.DataModel.StateProviders;
 /// <typeparam name="TKey">The type of key used by the model.</typeparam>
 /// <typeparam name="TDataType">The type of the data the provider manages.</typeparam>
 /// <typeparam name="TEntity">The type of the entity the provider manages.</typeparam>
+/// <typeparam name="TTable">The type of the table class for the entity.</typeparam>
 /// <typeparam name="TReceiver">The type of the receiver for the data type.</typeparam>
 /// <typeparam name="TStateProvider">The type of the state provider that manages the state for the data type.</typeparam>
-/// <typeparam name="TTable">The type of the table class for the entity.</typeparam>
-public abstract class DbProvider<TKey, TDataType, TEntity, TReceiver, TStateProvider, TTable> : DataProvider<TKey, TDataType, TReceiver, TStateProvider>, IDbProvider<TKey, TDataType, TEntity>
+public abstract class DbProvider<TKey, TDataType, TEntity, TTable, TReceiver, TStateProvider> : DataProvider<TKey, TDataType, TReceiver, TStateProvider>, IDbProvider<TKey, TDataType, TEntity>
     where TEntity : class, IBaseEntity<TKey>
     where TDataType : class, IDataModel<TKey>
     where TTable : IEntityTable<TKey, TEntity>
@@ -34,11 +34,11 @@ public abstract class DbProvider<TKey, TDataType, TEntity, TReceiver, TStateProv
     where TReceiver : IDataReceiver<TDataType>
 {
     /// <summary>
-    /// Initializes a new instance of the <see cref="DbProvider{TKey, TDataType, TEntity, TReceiver, TStateProvider, TTable}"/> class.
+    /// Initializes a new instance of the <see cref="DbProvider{TKey, TDataType, TEntity, TTable, TReceiver, TStateProvider}"/> class.
     /// </summary>
     /// <param name="container">The IoC Container.</param>
     /// <param name="logger">The logging service.</param>
-    public DbProvider(IContainer container, ILogger<DbProvider<TKey, TDataType, TEntity, TReceiver, TStateProvider, TTable>> logger)
+    protected DbProvider(IContainer container, ILogger<DbProvider<TKey, TDataType, TEntity, TTable, TReceiver, TStateProvider>> logger)
         : base(container, logger) => this.EntityTable = container.GetInstance<TTable>();
 
     /// <summary>

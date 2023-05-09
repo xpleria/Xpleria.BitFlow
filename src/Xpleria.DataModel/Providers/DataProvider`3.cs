@@ -20,8 +20,6 @@ using Xpleria.DataModel.StateProviders;
 public abstract class DataProvider<TKey, TDataType, TReceiver> : DataProvider<TKey, TDataType, TReceiver, IStateProvider<TDataType>>, IDataProvider<TKey, TDataType>
     where TReceiver : IDataReceiver<TDataType>
 {
-    private readonly IStateProvider<TDataType> stateProvider = new StateProvider<TDataType>();
-
     /// <summary>
     /// Initializes a new instance of the <see cref="DataProvider{TKey, TDataType, TReceiver}"/> class.
     /// </summary>
@@ -31,7 +29,4 @@ public abstract class DataProvider<TKey, TDataType, TReceiver> : DataProvider<TK
         : base(container, logger)
     {
     }
-
-    /// <inheritdoc/>
-    protected override IStateProvider<TDataType> GetStateProvider() => this.stateProvider;
 }

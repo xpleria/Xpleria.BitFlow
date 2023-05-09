@@ -22,8 +22,6 @@ using Xpleria.DataModel.StateProviders;
 public abstract class ReadOnlyDataProvider<TKey, TDataType, TReceiver> : ReadOnlyDataProvider<TKey, TDataType, TReceiver, IStateProvider<TDataType>>
     where TReceiver : IReadOnlyDataReceiver<TDataType>
 {
-    private readonly IStateProvider<TDataType> stateProvider = new StateProvider<TDataType>();
-
     /// <summary>
     /// Initializes a new instance of the <see cref="ReadOnlyDataProvider{TKey, TDataType, TReceiver}"/> class.
     /// </summary>
@@ -33,7 +31,4 @@ public abstract class ReadOnlyDataProvider<TKey, TDataType, TReceiver> : ReadOnl
         : base(container, logger)
     {
     }
-
-    /// <inheritdoc/>
-    protected override IStateProvider<TDataType> GetStateProvider() => this.stateProvider;
 }
