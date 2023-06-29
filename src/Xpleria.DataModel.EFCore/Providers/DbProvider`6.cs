@@ -39,12 +39,14 @@ public abstract class DbProvider<TKey, TDataType, TEntity, TTable, TReceiver, TS
     /// <param name="container">The IoC Container.</param>
     /// <param name="logger">The logging service.</param>
     protected DbProvider(IContainer container, ILogger<DbProvider<TKey, TDataType, TEntity, TTable, TReceiver, TStateProvider>> logger)
-        : base(container, logger) => this.EntityTable = container.GetInstance<TTable>();
+        : base(container, logger)
+    {
+    }
 
     /// <summary>
     /// Gets the entity table class.
     /// </summary>
-    protected TTable EntityTable { get; }
+    protected TTable EntityTable => this.Container.GetInstance<TTable>();
 
     /// <summary>
     /// Adds the given data to the database. Executes the operation in a lock statement

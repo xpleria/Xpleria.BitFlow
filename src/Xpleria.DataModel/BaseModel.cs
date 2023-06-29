@@ -24,10 +24,7 @@ public class BaseModel : IBaseModel
     /// Initializes a new instance of the <see cref="BaseModel"/> class.
     /// </summary>
     /// <param name="lastUpdated">The timestamp at which the DTO was last updated.</param>
-    public BaseModel(DateTime lastUpdated)
-    {
-        this.LastUpdated = lastUpdated;
-    }
+    public BaseModel(DateTime lastUpdated) => this.LastUpdated = lastUpdated;
 
     /// <inheritdoc/>
     public DateTime LastUpdated { get; set; } = DateTime.UtcNow;

@@ -162,7 +162,7 @@ public class MemoryReadOnlyDataProvider<TKey, TDataType, TReceiver, TDataStore, 
         switch (id)
         {
             case int:
-                return (TKey)Convert.ChangeType(Convert.ToInt32(this.DataStore.Keys.Max()) + 1, typeof(TKey));
+                return (TKey)Convert.ChangeType(Convert.ToInt32(!this.DataStore.Any() ? 0 : this.DataStore.Keys.Max()) + 1, typeof(TKey));
             case Guid:
             case string:
                 return (TKey)Convert.ChangeType(Guid.NewGuid(), typeof(TKey));
