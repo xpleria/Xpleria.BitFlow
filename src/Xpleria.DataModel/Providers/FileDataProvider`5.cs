@@ -43,13 +43,11 @@ public abstract class FileDataProvider<TKey, TDataType, TReceiver, TDataStore, T
         foreach (var di in directoryInfo.GetDirectories())
         {
             var fileName = this.GetModelFile(di.FullName);
-            if (!string.IsNullOrEmpty(fileName) && this.TryParseKey(di.Name, out var id) && id is not null)
+            var filePath = Path.Combine(di.FullName, fileName);
+            var model = this.GetModel(filePath);
+            if (model is not null)
             {
-                var model = this.GetModel(Path.Combine(di.FullName, fileName), id);
-                if (model is not null)
-                {
-                    this.Add(model);
-                }
+                this.Add(model);
             }
         }
     }
@@ -62,7 +60,7 @@ public abstract class FileDataProvider<TKey, TDataType, TReceiver, TDataStore, T
     /// <inheritdoc/>
     public override TKey Add(TDataType dataObject)
     {
-        if (!File.Exists(Path.Combine(this.ProviderFolder, $"{dataObject.Id}", dataObject.FileName)))
+        if (!File.Exists(Path.Combine(this.GetModelFolder(dataObject.FileName), dataObject.FileName)))
         {
             return this.StateProvider.ExecuteThreadSafe(() => this.AddFileInternal(dataObject.FileName, dataObject.Id, dataObject.LastUpdated).Id);
         }
@@ -147,9 +145,9 @@ public abstract class FileDataProvider<TKey, TDataType, TReceiver, TDataStore, T
     protected virtual TDataType AddFileInternal(string filePath, TKey id, DateTime? lastUpdated = null)
     {
         var fileInfo = new FileInfo(filePath);
-        var folder = Path.Combine(this.ProviderFolder, $"{id}");
+        var folder = this.GetModelFolder(filePath);
         Directory.CreateDirectory(folder);
-        var newFilePath = Path.Combine(this.ProviderFolder, $"{id}", fileInfo.Name);
+        var newFilePath = Path.Combine(folder, fileInfo.Name);
         File.Move(filePath, newFilePath);
         return this.GetModel(newFilePath, id, lastUpdated);
     }
@@ -161,8 +159,8 @@ public abstract class FileDataProvider<TKey, TDataType, TReceiver, TDataStore, T
     /// <returns>Returns whether the operation was successful.</returns>
     protected virtual bool DeleteFileInternal(TKey id)
     {
-        var folderPath = Path.Combine(this.ProviderFolder, $"{id}");
-        if (!Directory.Exists(folderPath))
+        var folderPath = this.GetModelFolder(id);
+        if (folderPath is null || !Directory.Exists(folderPath))
         {
             return false;
         }
@@ -170,6 +168,67 @@ public abstract class FileDataProvider<TKey, TDataType, TReceiver, TDataStore, T
         Directory.Delete(folderPath, recursive: true);
         return true;
     }
+
+    /// <summary>
+    /// Gets the model for the given file.
+    /// </summary>
+    /// <param name="filePath">The path to the file.</param>
+    /// <returns>The model for the given file.</returns>
+    protected abstract TDataType GetModel(string filePath);
+
+    /// <summary>
+    /// Gets the model for the given file.
+    /// </summary>
+    /// <param name="filePath">The path to the file.</param>
+    /// <param name="id">The ID of the model.</param>
+    /// <returns>The model for the given file.</returns>
+    protected abstract TDataType GetModel(string filePath, TKey? id);
+
+    /// <summary>
+    /// Gets the model for the given file.
+    /// </summary>
+    /// <param name="filePath">The path to the file.</param>
+    /// <param name="id">The ID of the model.</param>
+    /// <param name="lastUpdated">The last updated timestamp.</param>
+    /// <returns>The model for the given file.</returns>
+    protected abstract TDataType GetModel(string filePath, TKey? id, DateTime? lastUpdated);
+
+    /// <summary>
+    /// Gets the path to the model file, if exists.
+    /// </summary>
+    /// <param name="folderPath">The path where the model file is to be searched.</param>
+    /// <returns>Returns the file name of the model file.</returns>
+    protected abstract string GetModelFile(string folderPath);
+
+    /// <summary>
+    /// Gets the folder for the given model.
+    /// </summary>
+    /// <param name="dataObject">The data object.</param>
+    /// <returns>The folder for the given model.</returns>
+    protected virtual string GetModelFolder(TDataType dataObject) => this.GetModelFolder(dataObject.FileName);
+
+    /// <summary>
+    /// Gets the folder for the given model.
+    /// </summary>
+    /// <param name="id">The id of the data object..</param>
+    /// <returns>The folder for the given model.</returns>
+    protected virtual string? GetModelFolder(TKey id)
+    {
+        var dataObject = this.GetAll().FirstOrDefault(m => EqualityComparer<TKey>.Default.Equals(m.Id, id));
+        if (dataObject is null)
+        {
+            return null;
+        }
+
+        return this.GetModelFolder(dataObject.FileName);
+    }
+
+    /// <summary>
+    /// Gets the folder for the given model.
+    /// </summary>
+    /// <param name="fileName">The name of the file.</param>
+    /// <returns>The folder for the given model.</returns>
+    protected virtual string GetModelFolder(string fileName) => Path.Combine(this.ProviderFolder, Path.GetFileNameWithoutExtension(fileName));
 
     /// <summary>
     /// Parses the string and returns the key.
@@ -218,20 +277,4 @@ public abstract class FileDataProvider<TKey, TDataType, TReceiver, TDataStore, T
         this.DeleteFile(id);
         return this.AddFileInternal(filePath, id, lastUpdated);
     }
-
-    /// <summary>
-    /// Gets the model for the given file.
-    /// </summary>
-    /// <param name="filePath">The path to the file.</param>
-    /// <param name="id">The ID of the model.</param>
-    /// <param name="lastUpdated">The last updated timestamp.</param>
-    /// <returns>The model for the given file.</returns>
-    protected abstract TDataType GetModel(string filePath, TKey id, DateTime? lastUpdated = null);
-
-    /// <summary>
-    /// Gets the path to the model file, if exists.
-    /// </summary>
-    /// <param name="folderPath">The path where the model file is to be searched.</param>
-    /// <returns>Returns the file name of the model file.</returns>
-    protected abstract string GetModelFile(string folderPath);
 }

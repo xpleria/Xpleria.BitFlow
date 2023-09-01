@@ -224,10 +224,7 @@ public abstract class EntityTable<TKey, TEntity, TDbContext> : IEntityTable<TKey
             return list;
         }
 
-        if (orderBy is null)
-        {
-            orderBy = (queryable) => queryable.OrderByDescending(e => e.LastUpdated);
-        }
+        orderBy ??= (queryable) => queryable.OrderByDescending(e => e.LastUpdated);
 
         var dbSet = context.Set<TEntity>();
         try
@@ -347,8 +344,10 @@ public abstract class EntityTable<TKey, TEntity, TDbContext> : IEntityTable<TKey
     /// An empty add hook. Override to implement.
     /// </summary>
     /// <param name="entity">The entity object.</param>
+    /// <param name="softDelete">Whether to only soft delete the entity or remove it from the database entirely.</param>
+    /// <param name="excludeRelatedEntities">Whether to exclude related entities.</param>
     /// <returns>Whether the operation may proceed.</returns>
-    protected virtual bool DeleteHook(TEntity entity) => true;
+    protected virtual bool DeleteHook(TEntity entity, bool softDelete = true, bool excludeRelatedEntities = false) => true;
 
     /// <summary>
     /// Gets the context object for the database.
