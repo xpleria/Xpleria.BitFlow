@@ -1,6 +1,6 @@
 ﻿// -------------------------------------------------------------------------------
 // <copyright file="IDbProvider`3.cs" company="Xpleria.com">
-//   Copyright (c) 2021 Xpleria.com. All rights reserved.
+//   Copyright (c) 2024 Xpleria.com. All rights reserved.
 // </copyright>
 // -------------------------------------------------------------------------------
 
@@ -9,7 +9,6 @@ namespace Xpleria.DataModel.EFCore.Providers;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Xpleria.DataModel;
 using Xpleria.DataModel.Providers;
 
 /// <summary>

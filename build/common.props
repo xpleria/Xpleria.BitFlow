@@ -3,10 +3,12 @@
 		<Authors>Neil Patrao</Authors>
 		<Company>Xpleria.com</Company>
 		<Copyright>Neil Patrao (c) 2021</Copyright>
-		<TargetFrameworks>net6.0;net7.0</TargetFrameworks>
-		<LangVersion>10.0</LangVersion>
+		<LangVersion>12.0</LangVersion>
 
 		<ImplicitUsings>enable</ImplicitUsings>
+		
+		<!-- TODO: Remove SA1210 when System namespace sorting is fixed in StyleCop -->
+		<NoWarn>SA1210</NoWarn>
 
 		<EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
 	</PropertyGroup>
@@ -25,14 +27,14 @@
 	</ItemGroup>
 
 	<PropertyGroup Label="Package versions used">
-		<LamarPkgVer>6.0.0</LamarPkgVer>
-		<MicrosoftCodeAnalysisNetAnalyzersPkgVer>7.0.4</MicrosoftCodeAnalysisNetAnalyzersPkgVer>
-		<NewtonsoftJsonPkgVer>9.0.1</NewtonsoftJsonPkgVer>
-		<StyleCopAnalyzersPkgVer>1.1.118</StyleCopAnalyzersPkgVer>
+		<LamarPkgVer>13.0.0</LamarPkgVer>
+		<MicrosoftPkgVer>8.0.0</MicrosoftPkgVer>
+		<NewtonsoftJsonPkgVer>13.0.1</NewtonsoftJsonPkgVer>
+		<StyleCopAnalyzersPkgVer>1.2.0-beta.556</StyleCopAnalyzersPkgVer>
 	</PropertyGroup>
 
 	<ItemGroup>
-		<PackageReference Include="Microsoft.CodeAnalysis.NetAnalyzers" Version="$(MicrosoftCodeAnalysisNetAnalyzersPkgVer)">
+		<PackageReference Include="Microsoft.CodeAnalysis.NetAnalyzers" Version="$(MicrosoftPkgVer)">
 			<PrivateAssets>all</PrivateAssets>
 			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
 		</PackageReference>

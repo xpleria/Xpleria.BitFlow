@@ -1,14 +1,12 @@
 ﻿// -------------------------------------------------------------------------------
 // <copyright file="IDataStore`2.cs" company="Xpleria.com">
-//   Copyright (c) 2021 Xpleria.com. All rights reserved.
+//   Copyright (c) 2024 Xpleria.com. All rights reserved.
 // </copyright>
 // -------------------------------------------------------------------------------
 
 namespace Xpleria.DataModel.Stores;
 
-using System;
 using System.Collections.Generic;
-using System.Text;
 
 /// <summary>
 /// An interface for a data store.

@@ -1,6 +1,6 @@
 ﻿// -------------------------------------------------------------------------------
 // <copyright file="StateProvider.cs" company="Xpleria.com">
-//   Copyright (c) 2021 Xpleria.com. All rights reserved.
+//   Copyright (c) 2024 Xpleria.com. All rights reserved.
 // </copyright>
 // -------------------------------------------------------------------------------
 
@@ -13,7 +13,7 @@ using System;
 /// </summary>
 public abstract class StateProvider : IStateProvider
 {
-    private readonly object syncObject = new ();
+    private readonly object syncObject = new();
 
     /// <inheritdoc/>
     public bool StateVariablesInitialized { get; private set; }

@@ -1,6 +1,6 @@
 ﻿// -------------------------------------------------------------------------------
 // <copyright file="MemoryDataProvider`5.cs" company="Xpleria.com">
-//   Copyright (c) 2021 Xpleria.com. All rights reserved.
+//   Copyright (c) 2024 Xpleria.com. All rights reserved.
 // </copyright>
 // -------------------------------------------------------------------------------
 
@@ -21,23 +21,19 @@ using Xpleria.DataModel.Stores;
 /// <typeparam name="TReceiver">The type of the receiver for the data type.</typeparam>
 /// <typeparam name="TDataStore">The type of the data store.</typeparam>
 /// <typeparam name="TStateProvider">The type of the state provider that manages the state for the data type.</typeparam>
-public class MemoryDataProvider<TKey, TDataType, TReceiver, TDataStore, TStateProvider> : MemoryReadOnlyDataProvider<TKey, TDataType, TReceiver, TDataStore, TStateProvider>, IDataProvider<TKey, TDataType>
+/// <remarks>
+/// Initializes a new instance of the <see cref="MemoryDataProvider{TKey, TDataType, TReceiver, TDataStore, TStateProvider}"/> class.
+/// </remarks>
+/// <param name="container">The IoC Container.</param>
+/// <param name="logger">The logging service.</param>
+public class MemoryDataProvider<TKey, TDataType, TReceiver, TDataStore, TStateProvider>(IContainer container, ILogger<MemoryDataProvider<TKey, TDataType, TReceiver, TDataStore, TStateProvider>> logger)
+    : MemoryReadOnlyDataProvider<TKey, TDataType, TReceiver, TDataStore, TStateProvider>(container, logger), IDataProvider<TKey, TDataType>
     where TKey : notnull
     where TDataType : class, IDataModel<TKey>
     where TReceiver : IDataReceiver<TDataType>
     where TDataStore : IDataStore<TKey, TDataType>
     where TStateProvider : IStateProvider<TDataType>
 {
-    /// <summary>
-    /// Initializes a new instance of the <see cref="MemoryDataProvider{TKey, TDataType, TReceiver, TDataStore, TStateProvider}"/> class.
-    /// </summary>
-    /// <param name="container">The IoC Container.</param>
-    /// <param name="logger">The logging service.</param>
-    public MemoryDataProvider(IContainer container, ILogger<MemoryDataProvider<TKey, TDataType, TReceiver, TDataStore, TStateProvider>> logger)
-        : base(container, logger)
-    {
-    }
-
     /// <inheritdoc/>
     public override TKey Add(TDataType dataObject) => this.StateProvider.ExecuteThreadSafe(() => this.AddInternal(dataObject));
 
@@ -59,13 +55,13 @@ public class MemoryDataProvider<TKey, TDataType, TReceiver, TDataStore, TStatePr
     /// <returns>Returns true if the operation was successful, false otherwise.</returns>
     protected virtual bool DeleteInternal(TKey id)
     {
-        if (!this.DataStore.ContainsKey(id))
+        if (!this.DataStore.TryGetValue(id, out var value))
         {
             this.Logger.LogError("Data object with ID {id} was not found", id);
             return false;
         }
 
-        var deletedObject = this.DataStore[id];
+        var deletedObject = value;
         this.DataStore.Remove(id);
         this.StateProvider.Deleted(deletedObject);
         foreach (var receiver in this.Receivers)

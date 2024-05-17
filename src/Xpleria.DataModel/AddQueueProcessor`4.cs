@@ -1,6 +1,6 @@
 ﻿// -------------------------------------------------------------------------------
 // <copyright file="AddQueueProcessor`4.cs" company="Xpleria.com">
-//   Copyright (c) 2021 Xpleria.com. All rights reserved.
+//   Copyright (c) 2024 Xpleria.com. All rights reserved.
 // </copyright>
 // -------------------------------------------------------------------------------
 
@@ -13,7 +13,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using Lamar;
 using Microsoft.Extensions.Logging;
-using Xpleria.DataModel.Receivers;
 using Xpleria.DataModel.StateProviders;
 
 /// <summary>
@@ -27,7 +26,7 @@ public class AddQueueProcessor<TKey, TDataType, TProvider, TStateProvider> : IAd
     where TProvider : IReadOnlyDataProvider<TKey, TDataType>
     where TStateProvider : IReadOnlyStateProvider<TDataType>
 {
-    private readonly CancellationTokenSource cancellationTokenSource = new ();
+    private readonly CancellationTokenSource cancellationTokenSource = new();
     private Task? queueProcessorTask;
     private CancellationToken? cancellationToken;
 

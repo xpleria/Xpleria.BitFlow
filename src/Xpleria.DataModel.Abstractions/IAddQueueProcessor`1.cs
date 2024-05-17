@@ -1,12 +1,11 @@
 ﻿// -------------------------------------------------------------------------------
 // <copyright file="IAddQueueProcessor`1.cs" company="Xpleria.com">
-//   Copyright (c) 2021 Xpleria.com. All rights reserved.
+//   Copyright (c) 2024 Xpleria.com. All rights reserved.
 // </copyright>
 // -------------------------------------------------------------------------------
 
 namespace Xpleria.DataModel;
 
-using System.Collections.Generic;
 using System.Threading;
 
 /// <summary>

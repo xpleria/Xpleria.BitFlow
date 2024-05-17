@@ -1,6 +1,6 @@
 ﻿// -------------------------------------------------------------------------------
 // <copyright file="DataProvider`3.cs" company="Xpleria.com">
-//   Copyright (c) 2021 Xpleria.com. All rights reserved.
+//   Copyright (c) 2024 Xpleria.com. All rights reserved.
 // </copyright>
 // -------------------------------------------------------------------------------
 
@@ -17,16 +17,13 @@ using Xpleria.DataModel.StateProviders;
 /// <typeparam name="TKey">The type of key used by the model.</typeparam>
 /// <typeparam name="TDataType">The type of data that the provider manages.</typeparam>
 /// <typeparam name="TReceiver">The type of the receiver for the data type.</typeparam>
-public abstract class DataProvider<TKey, TDataType, TReceiver> : DataProvider<TKey, TDataType, TReceiver, IStateProvider<TDataType>>, IDataProvider<TKey, TDataType>
+/// <remarks>
+/// Initializes a new instance of the <see cref="DataProvider{TKey, TDataType, TReceiver}"/> class.
+/// </remarks>
+/// <param name="container">The IoC Container.</param>
+/// <param name="logger">The logging service.</param>
+public abstract class DataProvider<TKey, TDataType, TReceiver>(IContainer container, ILogger<DataProvider<TKey, TDataType, TReceiver>> logger)
+    : DataProvider<TKey, TDataType, TReceiver, IStateProvider<TDataType>>(container, logger), IDataProvider<TKey, TDataType>
     where TReceiver : IDataReceiver<TDataType>
 {
-    /// <summary>
-    /// Initializes a new instance of the <see cref="DataProvider{TKey, TDataType, TReceiver}"/> class.
-    /// </summary>
-    /// <param name="container">The IoC Container.</param>
-    /// <param name="logger">The logging service.</param>
-    protected DataProvider(IContainer container, ILogger<DataProvider<TKey, TDataType, TReceiver>> logger)
-        : base(container, logger)
-    {
-    }
 }

@@ -1,12 +1,10 @@
 ﻿// -------------------------------------------------------------------------------
 // <copyright file="IDataProvider`2.cs" company="Xpleria.com">
-//   Copyright (c) 2021 Xpleria.com. All rights reserved.
+//   Copyright (c) 2024 Xpleria.com. All rights reserved.
 // </copyright>
 // -------------------------------------------------------------------------------
 
 namespace Xpleria.DataModel.Providers;
-
-using System;
 
 /// <summary>
 /// A generic interface for all data providers.

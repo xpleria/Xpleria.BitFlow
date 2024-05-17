@@ -1,34 +1,28 @@
 ﻿// -------------------------------------------------------------------------------
 // <copyright file="MemoryDataProvider`2.cs" company="Xpleria.com">
-//   Copyright (c) 2021 Xpleria.com. All rights reserved.
+//   Copyright (c) 2024 Xpleria.com. All rights reserved.
 // </copyright>
 // -------------------------------------------------------------------------------
 
 namespace Xpleria.DataModel.Providers;
 
-using System;
 using Lamar;
 using Microsoft.Extensions.Logging;
 using Xpleria.DataModel.Receivers;
-using Xpleria.DataModel.StateProviders;
-using Xpleria.DataModel.Stores;
 
 /// <summary>
 /// The base class for a provider of a read-only type of data.
 /// </summary>
 /// <typeparam name="TKey">The type of key used by the model.</typeparam>
 /// <typeparam name="TDataType">The type of data that the provider manages.</typeparam>
-public class MemoryDataProvider<TKey, TDataType> : MemoryDataProvider<TKey, TDataType, IDataReceiver<TDataType>>, IDataProvider<TKey, TDataType>
+/// <remarks>
+/// Initializes a new instance of the <see cref="MemoryDataProvider{TKey, TDataType}"/> class.
+/// </remarks>
+/// <param name="container">The IoC Container.</param>
+/// <param name="logger">The logging service.</param>
+public class MemoryDataProvider<TKey, TDataType>(IContainer container, ILogger<MemoryDataProvider<TKey, TDataType>> logger)
+    : MemoryDataProvider<TKey, TDataType, IDataReceiver<TDataType>>(container, logger), IDataProvider<TKey, TDataType>
     where TKey : notnull
     where TDataType : class, IDataModel<TKey>
 {
-    /// <summary>
-    /// Initializes a new instance of the <see cref="MemoryDataProvider{TKey, TDataType}"/> class.
-    /// </summary>
-    /// <param name="container">The IoC Container.</param>
-    /// <param name="logger">The logging service.</param>
-    public MemoryDataProvider(IContainer container, ILogger<MemoryDataProvider<TKey, TDataType>> logger)
-        : base(container, logger)
-    {
-    }
 }

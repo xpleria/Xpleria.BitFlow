@@ -1,6 +1,6 @@
 ﻿// -------------------------------------------------------------------------------
 // <copyright file="DbProvider`6.cs" company="Xpleria.com">
-//   Copyright (c) 2021 Xpleria.com. All rights reserved.
+//   Copyright (c) 2024 Xpleria.com. All rights reserved.
 // </copyright>
 // -------------------------------------------------------------------------------
 
@@ -10,7 +10,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Lamar;
-using Lamar.IoC;
 using Microsoft.Extensions.Logging;
 using Xpleria.DataModel;
 using Xpleria.DataModel.Providers;
@@ -26,23 +25,19 @@ using Xpleria.DataModel.StateProviders;
 /// <typeparam name="TTable">The type of the table class for the entity.</typeparam>
 /// <typeparam name="TReceiver">The type of the receiver for the data type.</typeparam>
 /// <typeparam name="TStateProvider">The type of the state provider that manages the state for the data type.</typeparam>
-public abstract class DbProvider<TKey, TDataType, TEntity, TTable, TReceiver, TStateProvider> : DataProvider<TKey, TDataType, TReceiver, TStateProvider>, IDbProvider<TKey, TDataType, TEntity>
+/// <remarks>
+/// Initializes a new instance of the <see cref="DbProvider{TKey, TDataType, TEntity, TTable, TReceiver, TStateProvider}"/> class.
+/// </remarks>
+/// <param name="container">The IoC Container.</param>
+/// <param name="logger">The logging service.</param>
+public abstract class DbProvider<TKey, TDataType, TEntity, TTable, TReceiver, TStateProvider>(IContainer container, ILogger<DbProvider<TKey, TDataType, TEntity, TTable, TReceiver, TStateProvider>> logger)
+    : DataProvider<TKey, TDataType, TReceiver, TStateProvider>(container, logger), IDbProvider<TKey, TDataType, TEntity>
     where TEntity : class, IBaseEntity<TKey>
     where TDataType : class, IDataModel<TKey>
     where TTable : IEntityTable<TKey, TEntity>
     where TStateProvider : IStateProvider<TDataType>
     where TReceiver : IDataReceiver<TDataType>
 {
-    /// <summary>
-    /// Initializes a new instance of the <see cref="DbProvider{TKey, TDataType, TEntity, TTable, TReceiver, TStateProvider}"/> class.
-    /// </summary>
-    /// <param name="container">The IoC Container.</param>
-    /// <param name="logger">The logging service.</param>
-    protected DbProvider(IContainer container, ILogger<DbProvider<TKey, TDataType, TEntity, TTable, TReceiver, TStateProvider>> logger)
-        : base(container, logger)
-    {
-    }
-
     /// <summary>
     /// Gets the entity table class.
     /// </summary>
@@ -89,13 +84,13 @@ public abstract class DbProvider<TKey, TDataType, TEntity, TTable, TReceiver, TS
     {
         if (query is null)
         {
-            return Enumerable.Empty<TDataType>();
+            return [];
         }
 
         var queryable = this.EntityTable.AsQueryable();
         var enumerable = queryable.Select(e => this.Map(e));
         query.Invoke(enumerable);
-        return enumerable.ToList();
+        return [.. enumerable];
     }
 
     /// <inheritdoc/>
@@ -103,7 +98,7 @@ public abstract class DbProvider<TKey, TDataType, TEntity, TTable, TReceiver, TS
     {
         if (query is null)
         {
-            return Enumerable.Empty<TDataType>();
+            return [];
         }
 
         var queryable = this.EntityTable.AsQueryable();

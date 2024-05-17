@@ -1,6 +1,6 @@
 ﻿// -------------------------------------------------------------------------------
 // <copyright file="EntityTable`3.cs" company="Xpleria.com">
-//   Copyright (c) 2021 Xpleria.com. All rights reserved.
+//   Copyright (c) 2024 Xpleria.com. All rights reserved.
 // </copyright>
 // -------------------------------------------------------------------------------
 
@@ -12,7 +12,6 @@ using System.Linq;
 using Lamar;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
-using Xpleria.DataModel;
 using Xpleria.DataModel.EFCore.Config;
 
 /// <summary>
@@ -21,36 +20,30 @@ using Xpleria.DataModel.EFCore.Config;
 /// <typeparam name="TKey">The type of key used by the entity.</typeparam>
 /// <typeparam name="TEntity">The type of the entity of the table.</typeparam>
 /// <typeparam name="TDbContext">The concrete type of the database context.</typeparam>
-public abstract class EntityTable<TKey, TEntity, TDbContext> : IEntityTable<TKey, TEntity>
+/// <remarks>
+/// Initializes a new instance of the <see cref="EntityTable{TKey, TEntity, TDbContext}"/> class.
+/// </remarks>
+/// <param name="container">The IoC Container.</param>
+/// <param name="logger">The logging service.</param>
+/// <param name="tableConfig">The config for the table.</param>
+public abstract class EntityTable<TKey, TEntity, TDbContext>(IContainer container, ILogger logger, ITableConfig tableConfig)
+    : IEntityTable<TKey, TEntity>
     where TKey : notnull
     where TEntity : class, IEntity<TKey>
     where TDbContext : DbContext
 {
-    /// <summary>
-    /// Initializes a new instance of the <see cref="EntityTable{TKey, TEntity, TDbContext}"/> class.
-    /// </summary>
-    /// <param name="container">The IoC Container.</param>
-    /// <param name="logger">The logging service.</param>
-    /// <param name="tableConfig">The config for the table.</param>
-    public EntityTable(IContainer container, ILogger logger, ITableConfig tableConfig)
-    {
-        this.Container = container;
-        this.Logger = logger;
-        this.TableConfig = tableConfig;
-    }
-
     /// <inheritdoc/>
-    public ITableConfig TableConfig { get; }
+    public ITableConfig TableConfig { get; } = tableConfig;
 
     /// <summary>
     /// Gets the IoC Container.
     /// </summary>
-    protected IContainer Container { get; }
+    protected IContainer Container { get; } = container;
 
     /// <summary>
     /// Gets the logging service.
     /// </summary>
-    protected ILogger Logger { get; }
+    protected ILogger Logger { get; } = logger;
 
     /// <inheritdoc/>
     public virtual IEntityTable<TKey, TEntity> Add(TEntity entity)
@@ -68,10 +61,7 @@ public abstract class EntityTable<TKey, TEntity, TDbContext> : IEntityTable<TKey
     /// <inheritdoc/>
     public virtual IEntityTable<TKey, TEntity> AddRange(IEnumerable<TEntity> entities)
     {
-        if (entities is null)
-        {
-            throw new ArgumentNullException(nameof(entities));
-        }
+        ArgumentNullException.ThrowIfNull(entities);
 
         var context = this.GetDbContext();
 
@@ -151,7 +141,7 @@ public abstract class EntityTable<TKey, TEntity, TDbContext> : IEntityTable<TKey
 
         if (context is null)
         {
-            return Enumerable.Empty<TEntity>();
+            return [];
         }
 
         var dbSet = context.Set<TEntity>();
