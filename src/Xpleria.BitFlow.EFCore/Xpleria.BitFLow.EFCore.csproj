@@ -1,0 +1,17 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Version>0.1.0</Version>
+    <Description>Contains the core Entity Framework functionality for a data model.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+	<PackageReference Include="Microsoft.EntityFrameworkCore" Version="6.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Xpleria.BitFlow.EFCore.Abstractions\Xpleria.BitFlow.EFCore.Abstractions.csproj" />
+    <ProjectReference Include="..\Xpleria.BitFlow\Xpleria.BitFlow.csproj" />
+  </ItemGroup>
+
+</Project>

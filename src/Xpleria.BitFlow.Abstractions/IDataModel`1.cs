@@ -1,0 +1,15 @@
+﻿// -------------------------------------------------------------------------------
+// <copyright file="IDataModel`1.cs" company="Xpleria.com">
+//   Copyright (c) 2024 Xpleria.com. All rights reserved.
+// </copyright>
+// -------------------------------------------------------------------------------
+
+namespace Xpleria.BitFlow;
+
+/// <summary>
+/// An interface for a database entity.
+/// </summary>
+/// <typeparam name="TKey">The type of key used by the model.</typeparam>
+public interface IDataModel<TKey> : IIndexedModel<TKey>, IBaseModel
+{
+}
