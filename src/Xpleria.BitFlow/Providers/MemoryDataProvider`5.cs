@@ -28,9 +28,9 @@ using Xpleria.BitFlow.Stores;
 /// <param name="container">The IoC Container.</param>
 /// <param name="logger">The logging service.</param>
 [GenerateGenericArity(
-    receiver: "global::Xpleria.BitFlow.Receivers.IDataReceiver",
-    dataStore: "global::Xpleria.BitFlow.Stores.IDataStore",
-    stateProvider: "global::Xpleria.BitFlow.StateProviders.IStateProvider")]
+    receiver: "global::Xpleria.BitFlow.Receivers.IDataReceiver<TDataType>",
+    dataStore: "global::Xpleria.BitFlow.Stores.IDataStore<TKey, TDataType>",
+    stateProvider: "global::Xpleria.BitFlow.StateProviders.IStateProvider<TDataType>")]
 public class MemoryDataProvider<TKey, TDataType, TReceiver, TDataStore, TStateProvider>(IContainer container, ILogger<MemoryDataProvider<TKey, TDataType, TReceiver, TDataStore, TStateProvider>> logger)
     : MemoryReadOnlyDataProvider<TKey, TDataType, TReceiver, TDataStore, TStateProvider>(container, logger), IDataProvider<TKey, TDataType>
     where TKey : notnull

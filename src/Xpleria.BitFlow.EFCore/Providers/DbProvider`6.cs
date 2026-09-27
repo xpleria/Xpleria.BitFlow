@@ -14,6 +14,7 @@ using Microsoft.Extensions.Logging;
 using Xpleria.BitFlow;
 using Xpleria.BitFlow.Providers;
 using Xpleria.BitFlow.Receivers;
+using Xpleria.BitFlow.SourceGeneration;
 using Xpleria.BitFlow.StateProviders;
 
 /// <summary>
@@ -30,6 +31,10 @@ using Xpleria.BitFlow.StateProviders;
 /// </remarks>
 /// <param name="container">The IoC Container.</param>
 /// <param name="logger">The logging service.</param>
+[GenerateGenericArity(
+    table: "global::Xpleria.BitFlow.EFCore.IEntityTable<TKey, TEntity>",
+    receiver: "global::Xpleria.BitFlow.Receivers.IDataReceiver<TDataType>",
+    stateProvider: "global::Xpleria.BitFlow.StateProviders.IStateProvider<TDataType>")]
 public abstract class DbProvider<TKey, TDataType, TEntity, TTable, TReceiver, TStateProvider>(IContainer container, ILogger<DbProvider<TKey, TDataType, TEntity, TTable, TReceiver, TStateProvider>> logger)
     : DataProvider<TKey, TDataType, TReceiver, TStateProvider>(container, logger), IDbProvider<TKey, TDataType, TEntity>
     where TEntity : class, IBaseEntity<TKey>
@@ -204,11 +209,7 @@ public abstract class DbProvider<TKey, TDataType, TEntity, TTable, TReceiver, TS
 
         // Related objects could be updated because of database relationships.
         var id = entity.Id;
-        entity = this.EntityTable.GetOne(id);
-        if (entity is null)
-        {
-            throw new ApplicationException($"Unable to find added entity with ID: {id}");
-        }
+        entity = this.EntityTable.GetOne(id) ?? throw new ApplicationException($"Unable to find added entity with ID: {id}");
 
         dataObject = this.Map(entity);
         foreach (var receiver in this.Receivers)

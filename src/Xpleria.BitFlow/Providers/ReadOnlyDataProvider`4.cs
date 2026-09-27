@@ -11,6 +11,7 @@ using System.Collections.Generic;
 using Lamar;
 using Microsoft.Extensions.Logging;
 using Xpleria.BitFlow.Receivers;
+using Xpleria.BitFlow.SourceGeneration;
 using Xpleria.BitFlow.StateProviders;
 
 /// <summary>
@@ -20,6 +21,9 @@ using Xpleria.BitFlow.StateProviders;
 /// <typeparam name="TDataType">The type of data that the provider manages.</typeparam>
 /// <typeparam name="TReceiver">The type of the receiver for the data type.</typeparam>
 /// <typeparam name="TStateProvider">The type of the state provider that manages the state for the data type.</typeparam>
+[GenerateGenericArity(
+    receiver: "global::Xpleria.BitFlow.Receivers.IReadOnlyDataReceiver<TDataType>",
+    stateProvider: "global::Xpleria.BitFlow.StateProviders.IReadOnlyStateProvider<TDataType>")]
 public abstract class ReadOnlyDataProvider<TKey, TDataType, TReceiver, TStateProvider> : IReadOnlyDataProvider<TKey, TDataType>
     where TReceiver : IReadOnlyDataReceiver<TDataType>
     where TStateProvider : IReadOnlyStateProvider<TDataType>
