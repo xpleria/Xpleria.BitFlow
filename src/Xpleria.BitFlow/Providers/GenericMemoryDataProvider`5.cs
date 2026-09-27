@@ -12,6 +12,7 @@ using Microsoft.Extensions.Logging;
 using Xpleria.BitFlow.Receivers;
 using Xpleria.BitFlow.StateProviders;
 using Xpleria.BitFlow.Stores;
+using Xpleria.BitFlow.SourceGeneration;
 
 /// <summary>
 /// The base class for a provider of a read-only type of data.
@@ -26,6 +27,10 @@ using Xpleria.BitFlow.Stores;
 /// </remarks>
 /// <param name="container">The IoC Container.</param>
 /// <param name="logger">The logging service.</param>
+[GenerateGenericArity(
+    receiver: "global::Xpleria.BitFlow.Receivers.IDataReceiver",
+    dataStore: "global::Xpleria.BitFlow.Stores.IDataStore",
+    stateProvider: "global::Xpleria.BitFlow.StateProviders.IStateProvider")]
 public class GenericMemoryDataProvider<TKey, TDataType, TReceiver, TDataStore, TStateProvider>(IContainer container, ILogger<GenericMemoryDataProvider<TKey, TDataType, TReceiver, TDataStore, TStateProvider>> logger)
     : MemoryReadOnlyDataProvider<TKey, TDataType, TReceiver, TDataStore, TStateProvider>(container, logger), IDataProvider<TKey, TDataType>
     where TKey : notnull

@@ -7,7 +7,7 @@
 
   <ItemGroup>
     <PackageReference Include="Lamar" Version="$(LamarPkgVer)" />
-    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="$(MicrosoftPkgVer)" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="$(MicrosoftFrameworkPkgVer)" />
   </ItemGroup>
 
   <ItemGroup>

@@ -3,6 +3,7 @@
   <PropertyGroup>
     <Version>0.1.0</Version>
     <Description>Contains the MySQL Conntector for Entity Framework Core.</Description>
+    <NoWarn>$(NoWarn);MSB3246</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>

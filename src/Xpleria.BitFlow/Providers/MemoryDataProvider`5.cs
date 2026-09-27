@@ -10,6 +10,7 @@ using System;
 using Lamar;
 using Microsoft.Extensions.Logging;
 using Xpleria.BitFlow.Receivers;
+using Xpleria.BitFlow.SourceGeneration;
 using Xpleria.BitFlow.StateProviders;
 using Xpleria.BitFlow.Stores;
 
@@ -26,6 +27,10 @@ using Xpleria.BitFlow.Stores;
 /// </remarks>
 /// <param name="container">The IoC Container.</param>
 /// <param name="logger">The logging service.</param>
+[GenerateGenericArity(
+    receiver: "global::Xpleria.BitFlow.Receivers.IDataReceiver",
+    dataStore: "global::Xpleria.BitFlow.Stores.IDataStore",
+    stateProvider: "global::Xpleria.BitFlow.StateProviders.IStateProvider")]
 public class MemoryDataProvider<TKey, TDataType, TReceiver, TDataStore, TStateProvider>(IContainer container, ILogger<MemoryDataProvider<TKey, TDataType, TReceiver, TDataStore, TStateProvider>> logger)
     : MemoryReadOnlyDataProvider<TKey, TDataType, TReceiver, TDataStore, TStateProvider>(container, logger), IDataProvider<TKey, TDataType>
     where TKey : notnull

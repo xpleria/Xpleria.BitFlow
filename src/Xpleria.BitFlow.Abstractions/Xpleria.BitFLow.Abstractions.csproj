@@ -3,6 +3,7 @@
   <PropertyGroup>
     <Version>0.1.0</Version>
     <Description>Contains the abstractions for a data model.</Description>
+		<RootNamespace>$(MSBuildProjectName.Replace(" ", "_").Replace(".Abstractions", ""))</RootNamespace>
   </PropertyGroup>
 
 </Project>
