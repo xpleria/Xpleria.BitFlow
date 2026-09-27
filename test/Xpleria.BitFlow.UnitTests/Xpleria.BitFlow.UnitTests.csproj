@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Xpleria.BitFlow.UnitTests</RootNamespace>
+    <AssemblyName>Xpleria.BitFlow.UnitTests</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Xpleria.BitFlow/Xpleria.BitFlow.csproj" />
+    <ProjectReference Include="../../src/Xpleria.BitFlow.EFCore/Xpleria.BitFlow.EFCore.csproj" />
+  </ItemGroup>
+</Project>

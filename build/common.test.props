@@ -2,9 +2,10 @@
     <Import Project=".\common.props"/>
 
     <PropertyGroup>
-		<TargetFrameworks>net8.0</TargetFrameworks>
+		<TargetFrameworks>net8.0;net10.0</TargetFrameworks>
         <OutputType>Library</OutputType>
 		<IsPackable>false</IsPackable>
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
     </PropertyGroup>
 
     <PropertyGroup Condition="$(MSBuildProjectName.EndsWith('.UnitTest'))">
@@ -12,12 +13,13 @@
     </PropertyGroup>
 
     <PropertyGroup Label="Package versions used">
-        <coverletPkgVer>[3.1.0]</coverletPkgVer>
-        <MicrosoftNETTestSdkPkgVer>[16.11.0]</MicrosoftNETTestSdkPkgVer>
-        <NSubstitutePkgVer>[4.2.2]</NSubstitutePkgVer>
-        <NUnitPkgVer>[3.13.2]</NUnitPkgVer>
-        <NUnit3TestAdapterPkgVer>[4.0.0]</NUnit3TestAdapterPkgVer>
-        <ReportGeneratorPkgVer>[4.8.13]</ReportGeneratorPkgVer>
+        <coverletPkgVer>6.0.4</coverletPkgVer>
+        <MicrosoftNETTestSdkPkgVer>17.12.0</MicrosoftNETTestSdkPkgVer>
+        <xUnitPkgVer>2.9.2</xUnitPkgVer>
+        <xUnitRunnerPkgVer>2.8.2</xUnitRunnerPkgVer>
+        <ShouldlyPkgVer>4.2.1</ShouldlyPkgVer>
+        <MoqPkgVer>4.20.72</MoqPkgVer>
+        <ReportGeneratorPkgVer>5.4.7</ReportGeneratorPkgVer>
     </PropertyGroup>
 
     <ItemGroup>
@@ -33,11 +35,14 @@
 
 		<PackageReference Include="Microsoft.NET.Test.Sdk" Version="$(MicrosoftNETTestSdkPkgVer)" />
 
-        <PackageReference Include="nunit" Version="$(NUnitPkgVer)" />
-        <PackageReference Include="NUnit3TestAdapter" Version="$(NUnit3TestAdapterPkgVer)">
+        <PackageReference Include="xunit" Version="$(xUnitPkgVer)" />
+        <PackageReference Include="xunit.runner.visualstudio" Version="$(xUnitRunnerPkgVer)">
             <PrivateAssets>all</PrivateAssets>
             <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
         </PackageReference>
+
+        <PackageReference Include="Shouldly" Version="$(ShouldlyPkgVer)" />
+        <PackageReference Include="Moq" Version="$(MoqPkgVer)" />
 
         <PackageReference Include="ReportGenerator" Version="$(ReportGeneratorPkgVer)">
             <PrivateAssets>all</PrivateAssets>

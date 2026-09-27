@@ -1,0 +1,36 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+    <File Path=".gitattributes" />
+    <File Path=".gitignore" />
+    <File Path="bitbucket-pipelines.yml" />
+  </Folder>
+
+  <Folder Name="/src/">
+    <File Path="src/Directory.build.props" />
+    <File Path="src/Directory.build.targets" />
+
+    <Project Path="src/Xpleria.BitFlow/Xpleria.BitFlow.csproj" />
+    <Project Path="src/Xpleria.BitFlow.Abstractions/Xpleria.BitFlow.Abstractions.csproj" />
+    <Project Path="src/Xpleria.BitFlow.EFCore.Abstractions/Xpleria.BitFlow.EFCore.Abstractions.csproj" />
+    <Project Path="src/Xpleria.BitFlow.EFCore/Xpleria.BitFlow.EFCore.csproj" />
+    <Project Path="src/Xpleria.BitFlow.EFCore.MySql/Xpleria.BitFlow.EFCore.MySql.csproj" />
+    <Project Path="src/Xpleria.BitFlow.EFCore.Sqlite/Xpleria.BitFlow.EFCore.Sqlite.csproj" />
+    <Project Path="src/Xpleria.BitFlow.EFCore.SqlServer/Xpleria.BitFlow.EFCore.SqlServer.csproj" />
+    <Project Path="src/Xpleria.BitFlow.EFCore.PostgreSQL/Xpleria.BitFlow.EFCore.PostgreSQL.csproj" />
+    <Project Path="src/Xpleria.BitFlow.SourceGenerators/Xpleria.BitFlow.SourceGenerators.csproj" />
+  </Folder>
+
+  <Folder Name="/build/">
+    <File Path="build/common.prod.props" />
+    <File Path="build/common.props" />
+    <File Path="build/common.test.props" />
+    <File Path="build/stylecop.json" />
+  </Folder>
+
+  <Folder Name="/test/">
+    <File Path="test/Directory.build.props" />
+    <File Path="test/Directory.build.targets" />
+    <Project Path="test/Xpleria.BitFlow.UnitTests/Xpleria.BitFlow.UnitTests.csproj" />
+  </Folder>
+</Solution>
