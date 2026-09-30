@@ -7,6 +7,8 @@
 namespace Xpleria.BitFlow.StateProviders;
 
 using System;
+using System.Threading;
+using System.Threading.Tasks;
 
 /// <summary>
 /// The base interface for a state provider.
@@ -19,25 +21,28 @@ public interface IStateProvider
     bool StateVariablesInitialized { get; }
 
     /// <summary>
-    /// Executes the action in a thread-safe environment.
-    /// Caution: DO NOT call this method a second time inside the action, it will cause a deadlock.
+    /// Executes the action in a thread-safe environment asynchronously.
     /// </summary>
-    /// <param name="action">The action that is to be executed.</param>
-    void ExecuteThreadSafe(Action action);
+    /// <param name="action">The asynchronous action.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>A task that completes when the action is done.</returns>
+    Task ExecuteThreadSafeAsync(Func<Task> action, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Executes the function in a thread-safe environment.
-    /// Caution: DO NOT call this method a second time inside the action, it will cause a deadlock.
+    /// Executes the function in a thread-safe environment asynchronously.
     /// </summary>
     /// <typeparam name="TReturn">The return type of the function.</typeparam>
-    /// <param name="func">The function that is to be executed.</param>
-    /// <returns>Returns the result of the function.</returns>
-    TReturn ExecuteThreadSafe<TReturn>(Func<TReturn> func);
+    /// <param name="func">The asynchronous function.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The result of the function.</returns>
+    Task<TReturn> ExecuteThreadSafeAsync<TReturn>(Func<Task<TReturn>> func, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Executes the initalize action in a thread-safe environment and sets the
+    /// Executes the initialize action asynchronously in a thread-safe environment and sets the
     /// <see cref="StateVariablesInitialized"/> flag to true.
     /// </summary>
-    /// <param name="action">The action that initializes the state variable.</param>
-    void Init(Action action);
+    /// <param name="action">The asynchronous initialization action.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>A task that completes when initialization is done.</returns>
+    Task InitAsync(Func<Task> action, CancellationToken cancellationToken = default);
 }

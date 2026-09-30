@@ -10,6 +10,8 @@ namespace Xpleria.BitFlow.UnitTests;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using Lamar;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -73,9 +75,17 @@ internal sealed class TestReadOnlyStateProvider : ReadOnlyStateProvider<TestMode
 
     public int AddedRangeCount { get; private set; }
 
-    public override void Added(TestModel dataObject) => this.AddedCount++;
+    public override Task AddedAsync(TestModel dataObject, CancellationToken cancellationToken = default)
+    {
+        this.AddedCount++;
+        return Task.CompletedTask;
+    }
 
-    public override void AddedRange(IList<TestModel> dataObjects) => this.AddedRangeCount += dataObjects.Count;
+    public override Task AddedRangeAsync(IList<TestModel> dataObjects, CancellationToken cancellationToken = default)
+    {
+        this.AddedRangeCount += dataObjects.Count;
+        return Task.CompletedTask;
+    }
 }
 
 internal sealed class TestReadOnlyReceiver : EmptyReadOnlyDataReceiver<TestModel>
@@ -84,9 +94,17 @@ internal sealed class TestReadOnlyReceiver : EmptyReadOnlyDataReceiver<TestModel
 
     public int AddedRangeCount { get; private set; }
 
-    public new void Added(TestModel dataObject) => this.AddedCount++;
+    public override Task AddedAsync(TestModel dataObject, CancellationToken cancellationToken = default)
+    {
+        this.AddedCount++;
+        return Task.CompletedTask;
+    }
 
-    public new void AddedRange(IList<TestModel> dataObjects) => this.AddedRangeCount += dataObjects.Count;
+    public override Task AddedRangeAsync(IList<TestModel> dataObjects, CancellationToken cancellationToken = default)
+    {
+        this.AddedRangeCount += dataObjects.Count;
+        return Task.CompletedTask;
+    }
 }
 
 internal sealed class TestStateProvider : StateProvider<TestModel>
@@ -104,13 +122,29 @@ internal sealed class TestStateProvider : StateProvider<TestModel>
 
     public int DeletedCalls { get; private set; }
 
-    public override void Added(TestModel dataObject) => this.AddedCalls++;
+    public override Task AddedAsync(TestModel dataObject, CancellationToken cancellationToken = default)
+    {
+        this.AddedCalls++;
+        return Task.CompletedTask;
+    }
 
-    public override void AddedRange(IList<TestModel> dataObjects) => this.AddedRangeCalls += dataObjects.Count;
+    public override Task AddedRangeAsync(IList<TestModel> dataObjects, CancellationToken cancellationToken = default)
+    {
+        this.AddedRangeCalls += dataObjects.Count;
+        return Task.CompletedTask;
+    }
 
-    public override void Updated(TestModel dataObject) => this.UpdatedCalls++;
+    public override Task UpdatedAsync(TestModel dataObject, CancellationToken cancellationToken = default)
+    {
+        this.UpdatedCalls++;
+        return Task.CompletedTask;
+    }
 
-    public override void Deleted(TestModel dataObject) => this.DeletedCalls++;
+    public override Task DeletedAsync(TestModel dataObject, CancellationToken cancellationToken = default)
+    {
+        this.DeletedCalls++;
+        return Task.CompletedTask;
+    }
 }
 
 internal sealed class TestReceiver : EmptyDataReceiver<TestModel>
@@ -119,9 +153,17 @@ internal sealed class TestReceiver : EmptyDataReceiver<TestModel>
 
     public int DeletedCalls { get; private set; }
 
-    public override void Updated(TestModel dataObject) => this.UpdatedCalls++;
+    public override Task UpdatedAsync(TestModel dataObject, CancellationToken cancellationToken = default)
+    {
+        this.UpdatedCalls++;
+        return Task.CompletedTask;
+    }
 
-    public override void Deleted(TestModel dataObject) => this.DeletedCalls++;
+    public override Task DeletedAsync(TestModel dataObject, CancellationToken cancellationToken = default)
+    {
+        this.DeletedCalls++;
+        return Task.CompletedTask;
+    }
 }
 
 internal sealed class TestMemoryDataProvider : MemoryDataProvider<int, TestModel, TestReceiver, TestDataStore, TestStateProvider>
@@ -134,6 +176,36 @@ internal sealed class TestMemoryDataProvider : MemoryDataProvider<int, TestModel
     public TestStateProvider TestStateProvider => (TestStateProvider)this.StateProvider;
 
     public TestReceiver Receiver => this.Container.GetAllInstances<TestReceiver>().Single();
+}
+
+internal sealed class HangingAddProvider : MemoryReadOnlyDataProvider<int, TestModel, TestReadOnlyReceiver, TestDataStore, TestReadOnlyStateProvider>
+{
+    public HangingAddProvider(IContainer container, ILogger<MemoryReadOnlyDataProvider<int, TestModel, TestReadOnlyReceiver, TestDataStore, TestReadOnlyStateProvider>> logger)
+        : base(container, logger)
+    {
+    }
+
+    // Never completes and ignores its token: models a provider whose batch write hangs forever.
+    public override async Task<int> AddRangeAsync(IEnumerable<TestModel> dataObjects, CancellationToken cancellationToken = default)
+    {
+        await Task.Delay(Timeout.Infinite);
+        return 0;
+    }
+}
+
+internal sealed class TokenHonoringHangingProvider : MemoryReadOnlyDataProvider<int, TestModel, TestReadOnlyReceiver, TestDataStore, TestReadOnlyStateProvider>
+{
+    public TokenHonoringHangingProvider(IContainer container, ILogger<MemoryReadOnlyDataProvider<int, TestModel, TestReadOnlyReceiver, TestDataStore, TestReadOnlyStateProvider>> logger)
+        : base(container, logger)
+    {
+    }
+
+    // Blocks until its token is cancelled: models a provider that only stops when cancellation arrives.
+    public override async Task<int> AddRangeAsync(IEnumerable<TestModel> dataObjects, CancellationToken cancellationToken = default)
+    {
+        await Task.Delay(Timeout.Infinite, cancellationToken);
+        return 0;
+    }
 }
 
 internal sealed class TestDbContext : DbContext

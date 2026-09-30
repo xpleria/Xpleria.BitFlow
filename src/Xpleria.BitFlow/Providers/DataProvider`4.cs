@@ -6,6 +6,8 @@
 
 namespace Xpleria.BitFlow.Providers;
 
+using System.Threading;
+using System.Threading.Tasks;
 using Lamar;
 using Microsoft.Extensions.Logging;
 using Xpleria.BitFlow.Receivers;
@@ -33,11 +35,11 @@ public abstract class DataProvider<TKey, TDataType, TReceiver, TStateProvider>(I
     where TStateProvider : IStateProvider<TDataType>
 {
     /// <inheritdoc/>
-    public abstract bool Delete(TKey id);
+    public abstract Task<bool> DeleteAsync(TKey id, CancellationToken cancellationToken = default);
 
     /// <inheritdoc/>
-    public abstract TDataType? GetOne(TKey id);
+    public abstract Task<TDataType?> GetOneAsync(TKey id, CancellationToken cancellationToken = default);
 
     /// <inheritdoc/>
-    public abstract bool Update(TDataType dataObject);
+    public abstract Task<bool> UpdateAsync(TDataType dataObject, CancellationToken cancellationToken = default);
 }

@@ -6,6 +6,9 @@
 
 namespace Xpleria.BitFlow.Providers;
 
+using System.Threading;
+using System.Threading.Tasks;
+
 /// <summary>
 /// A generic interface for a file Provider..
 /// </summary>
@@ -18,24 +21,27 @@ public interface IFileDataProvider<TKey>
     string ProviderFolder { get; }
 
     /// <summary>
-    /// Adds a file to the data provider source.
+    /// Adds a file to the data provider source asynchronously.
     /// </summary>
     /// <param name="filePath">The original path to the file.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>Returns the ID of the data model. -1 if operation fails.</returns>
-    TKey? AddFile(string filePath);
+    Task<TKey?> AddFileAsync(string filePath, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Deletes a file and other associated files from the data provider source.
+    /// Deletes a file and other associated files from the data provider source asynchronously.
     /// </summary>
     /// <param name="id">The ID of the model.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>Returns whether the operation was successful.</returns>
-    bool DeleteFile(TKey id);
+    Task<bool> DeleteFileAsync(TKey id, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Updates the file of a data model in the data provider source.
+    /// Updates the file of a data model in the data provider source asynchronously.
     /// </summary>
     /// <param name="filePath">The original path to the file.</param>
     /// <param name="id">The ID of the model.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>Returns whether the operation was successful.</returns>
-    bool UpdateFile(string filePath, TKey id);
+    Task<bool> UpdateFileAsync(string filePath, TKey id, CancellationToken cancellationToken = default);
 }

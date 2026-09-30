@@ -7,45 +7,92 @@
 namespace Xpleria.BitFlow.StateProviders;
 
 using System;
+using System.Threading;
+using System.Threading.Tasks;
 
 /// <summary>
 /// The base class for a state provider.
 /// </summary>
-public abstract class StateProvider : IStateProvider
+public abstract class StateProvider : IStateProvider, IDisposable
 {
-    private readonly object syncObject = new();
+    private readonly SemaphoreSlim gate = new(1, 1);
+    private readonly AsyncLocal<bool> gateHeld = new();
 
     /// <inheritdoc/>
     public bool StateVariablesInitialized { get; private set; }
 
     /// <inheritdoc/>
-    public void ExecuteThreadSafe(Action action)
+    public void Dispose() => this.gate.Dispose();
+
+    /// <inheritdoc/>
+    /// <remarks>
+    /// <see cref="SemaphoreSlim"/> is not reentrant, whereas the <c>lock</c> (<see cref="Monitor"/>)
+    /// it replaced was. A call made from within the gate on the same logical flow — for example a
+    /// state-provider override that calls back into a gated provider method — is allowed to proceed
+    /// without re-acquiring the gate so that it cannot deadlock.
+    /// </remarks>
+    public async Task ExecuteThreadSafeAsync(Func<Task> action, CancellationToken cancellationToken = default)
     {
-        lock (this.syncObject)
+        if (this.gateHeld.Value)
         {
-            action?.Invoke();
+            if (action is not null)
+            {
+                await action().ConfigureAwait(false);
+            }
+
+            return;
+        }
+
+        await this.gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            this.gateHeld.Value = true;
+            if (action is not null)
+            {
+                await action().ConfigureAwait(false);
+            }
+        }
+        finally
+        {
+            this.gateHeld.Value = false;
+            this.gate.Release();
         }
     }
 
     /// <inheritdoc/>
-    public TReturn ExecuteThreadSafe<TReturn>(Func<TReturn> func)
+    public async Task<TReturn> ExecuteThreadSafeAsync<TReturn>(Func<Task<TReturn>> func, CancellationToken cancellationToken = default)
     {
-        lock (this.syncObject)
+        if (this.gateHeld.Value)
         {
-            return func.Invoke();
+            return func is null ? default! : await func().ConfigureAwait(false);
+        }
+
+        await this.gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            this.gateHeld.Value = true;
+            return func is null ? default! : await func().ConfigureAwait(false);
+        }
+        finally
+        {
+            this.gateHeld.Value = false;
+            this.gate.Release();
         }
     }
 
     /// <inheritdoc/>
-    public void Init(Action action)
-    {
-        lock (this.syncObject)
+    public Task InitAsync(Func<Task> action, CancellationToken cancellationToken = default) => this.ExecuteThreadSafeAsync(
+        async () =>
         {
             this.StateVariablesInitialized = true;
-            action?.Invoke();
+            if (action is not null)
+            {
+                await action().ConfigureAwait(false);
+            }
+
             this.OnInit();
-        }
-    }
+        },
+        cancellationToken);
 
     /// <summary>
     /// A method called when the state provider is being initialized.

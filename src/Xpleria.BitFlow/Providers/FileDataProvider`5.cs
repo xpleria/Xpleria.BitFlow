@@ -7,7 +7,11 @@
 namespace Xpleria.BitFlow.Providers;
 
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using Lamar;
 using Microsoft.Extensions.Logging;
 using Xpleria.BitFlow.Receivers;
@@ -34,27 +38,25 @@ public abstract class FileDataProvider<TKey, TDataType, TReceiver, TDataStore, T
     where TDataStore : IDataStore<TKey, TDataType>
     where TStateProvider : IStateProvider<TDataType>
 {
+    private bool fileModelsInitialized;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="FileDataProvider{TKey, TDataType, TReceiver, TDataStore, TStateProvider}"/> class.
     /// </summary>
     /// <param name="container">The IoC Container.</param>
     /// <param name="logger">The logging service.</param>
     /// <param name="providerFolder">The folder path where the files are stored.</param>
+    /// <remarks>
+    /// The provider folder is created eagerly because the IoC container needs the folder to exist
+    /// before any derived constructor runs. The per-folder model scan is <em>not</em> performed here:
+    /// constructors cannot await, so it is deferred to <see cref="InitializeFileModelsAsync"/>, which
+    /// the host must call once after construction.
+    /// </remarks>
     protected FileDataProvider(IContainer container, ILogger<FileDataProvider<TKey, TDataType, TReceiver, TDataStore, TStateProvider>> logger, string providerFolder)
         : base(container, logger)
     {
         this.ProviderFolder = providerFolder;
-        var directoryInfo = Directory.CreateDirectory(providerFolder);
-        foreach (var di in directoryInfo.GetDirectories())
-        {
-            var fileName = this.GetModelFile(di.FullName);
-            var filePath = Path.Combine(di.FullName, fileName);
-            var model = this.GetModel(filePath);
-            if (model is not null)
-            {
-                this.Add(model);
-            }
-        }
+        _ = Directory.CreateDirectory(providerFolder);
     }
 
     /// <summary>
@@ -62,83 +64,108 @@ public abstract class FileDataProvider<TKey, TDataType, TReceiver, TDataStore, T
     /// </summary>
     public string ProviderFolder { get; protected set; }
 
-    /// <inheritdoc/>
-    public override TKey Add(TDataType dataObject)
+    /// <summary>
+    /// Scans the provider folder and registers every model found on disk.
+    /// Must be awaited by the host exactly once after the provider is constructed.
+    /// </summary>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>A task that completes when all models on disk have been registered.</returns>
+    public virtual async Task InitializeFileModelsAsync(CancellationToken cancellationToken = default)
     {
-        if (!File.Exists(Path.Combine(this.GetModelFolder(dataObject.FileName), dataObject.FileName)))
+        if (this.fileModelsInitialized)
         {
-            return this.StateProvider.ExecuteThreadSafe(() => this.AddFileInternal(dataObject.FileName, dataObject.Id, dataObject.LastUpdated).Id);
+            return;
         }
 
-        return this.StateProvider.ExecuteThreadSafe(() => this.AddInternal(dataObject));
+        this.fileModelsInitialized = true;
+
+        var directoryInfo = new DirectoryInfo(this.ProviderFolder);
+        var directories = directoryInfo.EnumerateDirectories().ToList();
+        foreach (var di in directories)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var fileName = this.GetModelFile(di.FullName);
+            var filePath = Path.Combine(di.FullName, fileName);
+            var model = this.GetModel(filePath);
+            if (model is not null)
+            {
+                await this.AddAsync(model, cancellationToken).ConfigureAwait(false);
+            }
+        }
     }
 
-    /// <summary>
-    /// Adds a file to the data provider source.
-    /// </summary>
-    /// <param name="filePath">The original path to the file.</param>
-    /// <returns>Returns the ID of the data model. -1 if operation fails.</returns>
-    public TKey? AddFile(string filePath)
-    {
-        return this.StateProvider.ExecuteThreadSafe(() =>
+    /// <inheritdoc/>
+    public override async Task<TKey> AddAsync(TDataType dataObject, CancellationToken cancellationToken = default) => await this.StateProvider.ExecuteThreadSafeAsync(
+        async () =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!File.Exists(Path.Combine(this.GetModelFolder(dataObject.FileName), dataObject.FileName)))
+            {
+                await this.AddFileInternalAsync(dataObject.FileName, dataObject.Id, dataObject.LastUpdated, cancellationToken).ConfigureAwait(false);
+            }
+
+            return await this.AddInternalAsync(dataObject, cancellationToken).ConfigureAwait(false);
+        },
+        cancellationToken).ConfigureAwait(false);
+
+    /// <inheritdoc/>
+    public override async Task<bool> DeleteAsync(TKey id, CancellationToken cancellationToken = default) => await this.StateProvider.ExecuteThreadSafeAsync(
+        async () =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!await this.DeleteInternalAsync(id, cancellationToken).ConfigureAwait(false))
+            {
+                return false;
+            }
+
+            return await this.DeleteFileInternalAsync(id, cancellationToken).ConfigureAwait(false);
+        },
+        cancellationToken).ConfigureAwait(false);
+
+    /// <inheritdoc/>
+    public override async Task<bool> UpdateAsync(TDataType dataObject, CancellationToken cancellationToken = default) => await this.StateProvider.ExecuteThreadSafeAsync(
+        async () =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            await this.UpdateFileInternalAsync(dataObject.FileName, dataObject.Id, dataObject.LastUpdated, cancellationToken).ConfigureAwait(false);
+            return await this.UpdateInternalAsync(dataObject, cancellationToken).ConfigureAwait(false);
+        },
+        cancellationToken).ConfigureAwait(false);
+
+    /// <inheritdoc/>
+    public async Task<TKey?> AddFileAsync(string filePath, CancellationToken cancellationToken = default) => await this.StateProvider.ExecuteThreadSafeAsync(
+        async () =>
         {
             var key = this.GetNextId();
-            var model = this.AddFileInternal(filePath, key);
-            return model == null ? default : this.AddInternal(model);
-        });
-    }
+            var model = await this.AddFileInternalAsync(filePath, key, cancellationToken: cancellationToken).ConfigureAwait(false);
+            return model is null ? default : await this.AddInternalAsync(model, cancellationToken).ConfigureAwait(false);
+        },
+        cancellationToken).ConfigureAwait(false);
 
     /// <inheritdoc/>
-    public override bool Delete(TKey id)
-    {
-        return this.StateProvider.ExecuteThreadSafe(() =>
+    public virtual async Task<bool> DeleteFileAsync(TKey id, CancellationToken cancellationToken = default) => await this.StateProvider.ExecuteThreadSafeAsync(
+        async () =>
         {
-            if (!this.DeleteInternal(id))
-            {
-                return false;
-            }
-
-            this.DeleteFileInternal(id);
-            return true;
-        });
-    }
-
-    /// <summary>
-    /// Deletes a file and other associated files from the data provider source.
-    /// </summary>
-    /// <param name="id">The ID of the model.</param>
-    /// <returns>Returns whether the operation was successful.</returns>
-    public virtual bool DeleteFile(TKey id) => this.StateProvider.ExecuteThreadSafe(() => this.DeleteFileInternal(id));
-
-    /// <inheritdoc/>
-    public override bool Update(TDataType dataObject)
-    {
-        return this.StateProvider.ExecuteThreadSafe(() =>
-        {
-            this.UpdateFileInternal(dataObject.FileName, dataObject.Id, dataObject.LastUpdated);
-            if (!this.UpdateInternal(dataObject))
-            {
-                return false;
-            }
-
-            return true;
-        });
-    }
+            cancellationToken.ThrowIfCancellationRequested();
+            return await this.DeleteFileInternalAsync(id, cancellationToken).ConfigureAwait(false);
+        },
+        cancellationToken).ConfigureAwait(false);
 
     /// <summary>
     /// Updates the file of a data model in the data provider source.
     /// </summary>
     /// <param name="filePath">The original path to the file.</param>
     /// <param name="id">The ID of the model.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>Returns whether the operation was successful.</returns>
-    public bool UpdateFile(string filePath, TKey id)
-    {
-        return this.StateProvider.ExecuteThreadSafe(() =>
+    public async Task<bool> UpdateFileAsync(string filePath, TKey id, CancellationToken cancellationToken = default) => await this.StateProvider.ExecuteThreadSafeAsync(
+        async () =>
         {
-            this.DeleteFileInternal(id);
-            return this.Update(this.AddFileInternal(filePath, id));
-        });
-    }
+            await this.DeleteFileInternalAsync(id, cancellationToken).ConfigureAwait(false);
+            var model = await this.AddFileInternalAsync(filePath, id, cancellationToken: cancellationToken).ConfigureAwait(false);
+            return model is not null && await this.UpdateInternalAsync(model, cancellationToken).ConfigureAwait(false);
+        },
+        cancellationToken).ConfigureAwait(false);
 
     /// <summary>
     /// Adds a file to the data provider source.
@@ -146,32 +173,41 @@ public abstract class FileDataProvider<TKey, TDataType, TReceiver, TDataStore, T
     /// <param name="filePath">The original path to the file.</param>
     /// <param name="id">The ID of the model.</param>
     /// <param name="lastUpdated">The last updated timestamp.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>Returns the model object.</returns>
-    protected virtual TDataType AddFileInternal(string filePath, TKey id, DateTime? lastUpdated = null)
+    protected virtual Task<TDataType> AddFileInternalAsync(string filePath, TKey id, DateTime? lastUpdated = null, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        // Directory.CreateDirectory / File.Move have no asynchronous equivalents; wrapping them in
+        // Task.Run would add a thread-pool hop without making the syscall non-blocking.
         var fileInfo = new FileInfo(filePath);
         var folder = this.GetModelFolder(filePath);
         Directory.CreateDirectory(folder);
         var newFilePath = Path.Combine(folder, fileInfo.Name);
         File.Move(filePath, newFilePath);
-        return this.GetModel(newFilePath, id, lastUpdated);
+        return Task.FromResult(this.GetModel(newFilePath, id, lastUpdated));
     }
 
     /// <summary>
     /// Deletes a file and other associated files from the data provider source.
     /// </summary>
     /// <param name="id">The ID of the model.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>Returns whether the operation was successful.</returns>
-    protected virtual bool DeleteFileInternal(TKey id)
+    protected virtual Task<bool> DeleteFileInternalAsync(TKey id, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        // Directory.Exists / Directory.Delete have no asynchronous equivalents; see AddFileInternalAsync.
         var folderPath = this.GetModelFolder(id);
         if (folderPath is null || !Directory.Exists(folderPath))
         {
-            return false;
+            return Task.FromResult(false);
         }
 
         Directory.Delete(folderPath, recursive: true);
-        return true;
+        return Task.FromResult(true);
     }
 
     /// <summary>
@@ -217,9 +253,13 @@ public abstract class FileDataProvider<TKey, TDataType, TReceiver, TDataStore, T
     /// </summary>
     /// <param name="id">The id of the data object..</param>
     /// <returns>The folder for the given model.</returns>
+    /// <remarks>
+    /// Reads the in-memory store directly rather than going through <c>GetAllAsync</c>: this method is
+    /// called from inside the state provider gate, and re-entering the gate would deadlock.
+    /// </remarks>
     protected virtual string? GetModelFolder(TKey id)
     {
-        var dataObject = this.GetAll().FirstOrDefault(m => EqualityComparer<TKey>.Default.Equals(m.Id, id));
+        var dataObject = this.DataStore.Values.FirstOrDefault(m => EqualityComparer<TKey>.Default.Equals(m.Id, id));
         if (dataObject is null)
         {
             return null;
@@ -271,15 +311,22 @@ public abstract class FileDataProvider<TKey, TDataType, TReceiver, TDataStore, T
     }
 
     /// <summary>
-    /// Adds a file to the data provider source.
+    /// Replaces the file backing a data model.
     /// </summary>
     /// <param name="filePath">The original path to the file.</param>
     /// <param name="id">The ID of the model.</param>
     /// <param name="lastUpdated">The last updated timestamp.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>Returns the model object.</returns>
-    protected virtual TDataType UpdateFileInternal(string filePath, TKey id, DateTime? lastUpdated = null)
+    protected virtual async Task<TDataType> UpdateFileInternalAsync(string filePath, TKey id, DateTime? lastUpdated = null, CancellationToken cancellationToken = default)
     {
-        this.DeleteFile(id);
-        return this.AddFileInternal(filePath, id, lastUpdated);
+        await this.DeleteFileInternalAsync(id, cancellationToken).ConfigureAwait(false);
+
+        var fileInfo = new FileInfo(filePath);
+        var folder = this.GetModelFolder(filePath);
+        Directory.CreateDirectory(folder);
+        var newFilePath = Path.Combine(folder, fileInfo.Name);
+        File.Move(filePath, newFilePath);
+        return this.GetModel(newFilePath, id, lastUpdated);
     }
 }

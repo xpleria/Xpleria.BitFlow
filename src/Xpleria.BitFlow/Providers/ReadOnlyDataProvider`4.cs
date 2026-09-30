@@ -8,6 +8,8 @@ namespace Xpleria.BitFlow.Providers;
 
 using System;
 using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
 using Lamar;
 using Microsoft.Extensions.Logging;
 using Xpleria.BitFlow.Receivers;
@@ -33,6 +35,11 @@ public abstract class ReadOnlyDataProvider<TKey, TDataType, TReceiver, TStatePro
     /// </summary>
     /// <param name="container">The IoC Container.</param>
     /// <param name="logger">The logging service.</param>
+    /// <remarks>
+    /// <see cref="InitializeStateVariables"/> is <em>not</em> invoked here: the state provider gate is
+    /// async and a constructor cannot await it. Derived types that need initialization call
+    /// <see cref="InitializeStateVariablesAsync"/> from their own async setup path.
+    /// </remarks>
     protected ReadOnlyDataProvider(IContainer container, ILogger<ReadOnlyDataProvider<TKey, TDataType, TReceiver, TStateProvider>> logger)
     {
         this.Container = container ?? throw new ArgumentNullException(nameof(container));
@@ -41,11 +48,6 @@ public abstract class ReadOnlyDataProvider<TKey, TDataType, TReceiver, TStatePro
 
         // TODO: Add try catch
         this.Receivers = this.Container.GetAllInstances<TReceiver>();
-
-        if (!this.StateProvider.StateVariablesInitialized)
-        {
-            this.StateProvider.ExecuteThreadSafe(() => this.InitializeStateVariables());
-        }
     }
 
     /// <summary>
@@ -69,25 +71,47 @@ public abstract class ReadOnlyDataProvider<TKey, TDataType, TReceiver, TStatePro
     protected TStateProvider StateProvider { get; }
 
     /// <inheritdoc/>
-    public abstract TKey Add(TDataType dataObject);
+        public abstract Task<TKey> AddAsync(TDataType dataObject, CancellationToken cancellationToken = default);
 
-    /// <inheritdoc/>
-    public abstract int AddRange(IEnumerable<TDataType> dataObject);
+        /// <inheritdoc/>
+        public abstract Task<int> AddRangeAsync(IEnumerable<TDataType> dataObject, CancellationToken cancellationToken = default);
 
-    /// <inheritdoc/>
-    public abstract IEnumerable<TDataType> ExecuteQuery(Action<IEnumerable<TDataType>> query);
+        /// <inheritdoc/>
+            public abstract IAsyncEnumerable<TDataType> ExecuteQueryAsync(Func<IEnumerable<TDataType>, IEnumerable<TDataType>> query, CancellationToken cancellationToken = default);
 
-    /// <inheritdoc/>
-    public abstract IEnumerable<TDataType> GetAll();
+        /// <inheritdoc/>
+        public abstract IAsyncEnumerable<TDataType> GetAllAsync(CancellationToken cancellationToken = default);
 
-    /// <inheritdoc/>
-    public abstract IEnumerable<TDataType> Where(Func<TDataType, bool> predicate);
+        /// <inheritdoc/>
+        public abstract IAsyncEnumerable<TDataType> WhereAsync(Func<TDataType, bool> predicate, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// This method is called inside the state provider lock and is called only once.
+    /// This method is called inside the state provider gate and is called only once.
     /// Override this method to initialize state provider properties.
     /// </summary>
     protected virtual void InitializeStateVariables()
     {
+    }
+
+    /// <summary>
+    /// Runs <see cref="InitializeStateVariables"/> once, inside the state provider gate.
+    /// Call this from an async setup path (constructor bodies cannot await).
+    /// </summary>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>A task that completes when initialization is done.</returns>
+    protected virtual async Task InitializeStateVariablesAsync(CancellationToken cancellationToken = default)
+    {
+        if (this.StateProvider.StateVariablesInitialized)
+        {
+            return;
+        }
+
+        await this.StateProvider.InitAsync(
+            () =>
+            {
+                this.InitializeStateVariables();
+                return Task.CompletedTask;
+            },
+            cancellationToken).ConfigureAwait(false);
     }
 }

@@ -21,38 +21,66 @@ using Xunit;
 public class ProviderAndStateTests
 {
     [Fact]
-    public void StateProvider_ExecutesSafely_AndTracksInitialization()
+    public async Task StateProvider_ExecutesSafely_AndTracksInitialization()
     {
         var container = new Container(_ => { });
         var provider = new TestStateProvider(container, NullLogger<ReadOnlyStateProvider<TestModel>>.Instance);
         var sawLock = false;
 
-        provider.ExecuteThreadSafe(() => sawLock = true);
-        provider.Init(() => sawLock = true);
+        await provider.ExecuteThreadSafeAsync(() =>
+        {
+            sawLock = true;
+            return Task.CompletedTask;
+        });
+        await provider.InitAsync(() =>
+        {
+            sawLock = true;
+            return Task.CompletedTask;
+        });
 
         sawLock.ShouldBeTrue();
         provider.StateVariablesInitialized.ShouldBeTrue();
     }
 
     [Fact]
-    public void EmptyReceivers_DoNothing()
+    public async Task EmptyReceivers_DoNothing()
     {
         var readOnlyReceiver = new EmptyReadOnlyDataReceiver<TestModel>();
         var receiver = new EmptyDataReceiver<TestModel>();
         var items = new List<TestModel> { new TestModel(1), new TestModel(2) };
 
-        Should.NotThrow(() =>
-        {
-            readOnlyReceiver.Added(items[0]);
-            readOnlyReceiver.AddedRange(items);
-            readOnlyReceiver.InitialList(items);
-            receiver.Deleted(items[1]);
-            receiver.Updated(items[0]);
-        });
+        await readOnlyReceiver.AddedAsync(items[0]);
+        await readOnlyReceiver.AddedRangeAsync(items);
+        await readOnlyReceiver.InitialListAsync(items);
+        await receiver.DeletedAsync(items[1]);
+        await receiver.UpdatedAsync(items[0]);
     }
 
     [Fact]
-    public void MemoryReadOnlyDataProvider_Adds_AndFilters_Data()
+    public async Task StateProvider_AsyncMethods_ExecuteAndReturnValues()
+    {
+        var container = new Container(_ => { });
+        var provider = new TestStateProvider(container, NullLogger<ReadOnlyStateProvider<TestModel>>.Instance);
+        var called = false;
+
+        await provider.ExecuteThreadSafeAsync(async () =>
+        {
+            called = true;
+            await Task.Delay(5);
+        });
+
+        var result = await provider.ExecuteThreadSafeAsync(async () =>
+        {
+            await Task.Delay(5);
+            return new TestModel(7);
+        });
+
+        called.ShouldBeTrue();
+        result.Id.ShouldBe(7);
+    }
+
+    [Fact]
+    public async Task MemoryReadOnlyDataProvider_Adds_AndFilters_Data()
     {
         var logger = NullLogger<MemoryReadOnlyDataProvider<int, TestModel, TestReadOnlyReceiver, TestDataStore, TestReadOnlyStateProvider>>.Instance;
         var container = new Container(cfg =>
@@ -64,17 +92,17 @@ public class ProviderAndStateTests
         });
         var provider = new MemoryReadOnlyDataProvider<int, TestModel, TestReadOnlyReceiver, TestDataStore, TestReadOnlyStateProvider>(container, logger);
 
-        provider.Add(new TestModel(10));
-        provider.Add(new TestModel(20));
+        await provider.AddAsync(new TestModel(10));
+        await provider.AddAsync(new TestModel(20));
 
-        provider.GetAll().Count().ShouldBe(2);
-        provider.Where(x => x.Id > 10).Single().Id.ShouldBe(20);
-        provider.AddRange(new[] { new TestModel(30), new TestModel(40) }).ShouldBe(2);
-        provider.GetAll().Count().ShouldBe(4);
+        (await ToListAsync(provider.GetAllAsync())).Count.ShouldBe(2);
+        (await ToListAsync(provider.WhereAsync(x => x.Id > 10))).Single().Id.ShouldBe(20);
+        (await provider.AddRangeAsync(new[] { new TestModel(30), new TestModel(40) })).ShouldBe(2);
+        (await ToListAsync(provider.GetAllAsync())).Count.ShouldBe(4);
     }
 
     [Fact]
-    public void MemoryDataProvider_UpdateAndDelete_NotifyStateAndReceivers()
+    public async Task MemoryDataProvider_UpdateAndDelete_NotifyStateAndReceivers()
     {
         var stateProvider = new TestStateProvider(new Container(_ => { }), NullLogger<ReadOnlyStateProvider<TestModel>>.Instance);
         var receiver = new TestReceiver();
@@ -89,16 +117,27 @@ public class ProviderAndStateTests
         var provider = new TestMemoryDataProvider(container, NullLogger<TestMemoryDataProvider>.Instance);
         var original = new TestModel(9);
 
-        provider.Add(original);
-        provider.Update(new TestModel(9));
-        provider.Delete(9);
+        await provider.AddAsync(original);
+        await provider.UpdateAsync(new TestModel(9));
+        await provider.DeleteAsync(9);
 
-        provider.GetOne(9).ShouldBeNull();
+        (await provider.GetOneAsync(9)).ShouldBeNull();
         provider.TestStateProvider.UpdatedCalls.ShouldBe(1);
         provider.TestStateProvider.DeletedCalls.ShouldBe(1);
         provider.TestStateProvider.AddedCalls.ShouldBe(1);
         provider.TestStateProvider.AddedRangeCalls.ShouldBe(0);
         provider.Receiver.UpdatedCalls.ShouldBe(1);
         provider.Receiver.DeletedCalls.ShouldBe(1);
+    }
+
+    private static async Task<List<T>> ToListAsync<T>(IAsyncEnumerable<T> source)
+    {
+        var result = new List<T>();
+        await foreach (var item in source)
+        {
+            result.Add(item);
+        }
+
+        return result;
     }
 }

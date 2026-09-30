@@ -7,6 +7,8 @@
 namespace Xpleria.BitFlow.Receivers;
 
 using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
 
 /// <summary>
 /// A generic empty receiver.
@@ -15,17 +17,11 @@ using System.Collections.Generic;
 public class EmptyReadOnlyDataReceiver<TDataType> : IReadOnlyDataReceiver<TDataType>
 {
     /// <inheritdoc/>
-    public void Added(TDataType dataObject)
-    {
-    }
+    public virtual Task AddedAsync(TDataType dataObject, CancellationToken cancellationToken = default) => Task.CompletedTask;
 
     /// <inheritdoc/>
-    public void AddedRange(IList<TDataType> dataObjects)
-    {
-    }
+    public virtual Task AddedRangeAsync(IList<TDataType> dataObjects, CancellationToken cancellationToken = default) => Task.CompletedTask;
 
     /// <inheritdoc/>
-    public void InitialList(IList<TDataType> dataObjects)
-    {
-    }
+    public virtual Task InitialListAsync(IList<TDataType> dataObjects, CancellationToken cancellationToken = default) => Task.CompletedTask;
 }

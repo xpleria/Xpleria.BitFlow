@@ -1,0 +1,94 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [0.2.0] - 2026-09-30
+
+### ⚠️ BREAKING CHANGES
+
+This release converts the entire library to a fully asynchronous, `Task`-/`ValueTask`-/`IAsyncEnumerable`-based API.
+**All public interface method signatures have changed.** Consumers must update their code to use the new async methods.
+
+#### Signature Changes
+
+| Old Method | New Method |
+|------------|------------|
+| `Add(T)` | `AddAsync(T, CancellationToken)` |
+| `AddRange(IEnumerable<T>)` | `AddRangeAsync(IEnumerable<T>, CancellationToken)` |
+| `Delete(TKey, bool, bool)` | `DeleteAsync(TKey, bool softDelete = true, bool includeRelatedEntities = false, CancellationToken)` |
+| `GetOne(TKey)` / `GetOne(TKey, bool)` | `GetOneAsync(TKey, bool includeRelatedEntities = false, CancellationToken)` |
+| `GetAll(...)` (4 overloads) | `GetAllAsync(QueryOptions?, CancellationToken)` → `IAsyncEnumerable<T>` |
+| `GetMultiple(...)` (6 overloads) | **Removed** — use `GetAllAsync(QueryOptions?, CancellationToken)` |
+| `ExecuteQueryAsync(Action<IEnumerable<TDataType>>, CancellationToken)` | **Removed** — use `ExecuteQueryAsync(Func<IEnumerable<TDataType>, IEnumerable<TDataType>>, CancellationToken)` |
+| `ExecuteQueryAsync(Action<IQueryable<TEntity>>, CancellationToken)` | **Removed** — use `ExecuteQueryAsync(Func<IQueryable<TEntity>, IQueryable<TEntity>>, CancellationToken)` |
+| `Update(T)` / `Update(T, bool)` | `UpdateAsync(T, bool includeRelatedEntities = false, CancellationToken)` |
+| `SaveChanges()` | `SaveChangesAsync(CancellationToken)` |
+| `ExecuteThreadSafe(Action)` / `ExecuteThreadSafe<T>(Func<T>)` | `ExecuteThreadSafeAsync(Func<Task>, CancellationToken)` / `ExecuteThreadSafeAsync<T>(Func<Task<T>>, CancellationToken)` |
+
+#### Interface Changes
+
+- `IDataProvider<TKey, TDataType>`, `IReadOnlyDataProvider<TKey, TDataType>` — all methods now async with `CancellationToken`
+- `IDataReceiver<T>`, `IReadOnlyDataReceiver<T>` — callbacks are now `Task`-returning (`AddedAsync`, `DeletedAsync`, `UpdatedAsync`, `AddedRangeAsync`, `InitialListAsync`)
+- `IStateProvider`, `IStateProvider<T>` — locking methods are now async with `SemaphoreSlim`
+- `IEntityTable<TKey, TEntity>` — all CRUD methods are async; `GetMultiple` overload family collapsed into single `GetAllAsync(QueryOptions?, CancellationToken)`
+- `IDbProvider` — mirrors `IDataProvider` changes
+- `IFileDataProvider<TKey, TFileDataModel>` — `AddFileAsync`/`DeleteFileAsync`/`UpdateFileAsync` are now `Task`-returning with `CancellationToken`. The file-system calls themselves stay synchronous: `Directory.CreateDirectory`, `File.Move`, `Directory.Exists`, `Directory.Delete` and `File.Exists` have no asynchronous equivalents and are no longer wrapped in `Task.Run`.
+
+#### Parameter Renames
+
+- `excludeRelatedEntities` → `includeRelatedEntities` (logic inverted for clarity)
+- `QueryOptions.ExcludeRelatedEntities` → `QueryOptions.IncludeRelatedEntities`
+
+### Added
+
+- **Global EF Core soft-delete query filter**: `ModelBuilderExtension.ApplySoftDeleteQueryFilter(ModelBuilder)` automatically adds `HasQueryFilter(e => !e.IsDeleted)` for all entities implementing `IEntity`. Call this in your `DbContext.OnModelCreating`.
+- `QueryOptions<TEntity>` record in `Xpleria.BitFlow.EFCore.Config` for unified query composition.
+- `StateProvider` now uses `SemaphoreSlim` for async-safe locking and implements `IDisposable`.
+- `AddQueueProcessor` uses `System.Threading.Channels.Channel<T>` for async queuing and implements `IAsyncDisposable`.
+- `AddQueueProcessor.DrainTimeout` — the grace period (default 5 s) allowed for the queue to drain on shutdown before the consumer is aborted.
+- Analyzers enabled as errors in library projects: `CA2007` (ConfigureAwait), `CA1849` (async/await), `VSTHRD2001`, `VSTHRD100`, `VSTHRD103`, `VSTHRD2002`.
+
+### Changed
+
+- All `lock` statements in library code replaced with `SemaphoreSlim` where the critical section contains `await`.
+- `StateProvider.ExecuteThreadSafeAsync` is reentrant again. `SemaphoreSlim` is not reentrant, so a nested call made from within the gate on the same logical flow (for example a state-provider override calling back into a gated provider method) would deadlock; a reentrancy guard restores the previous `Monitor` semantics.
+- `AddQueueProcessor.Flush()` permanently completes the queue. `EnqueueAdd` after a flush now throws `InvalidOperationException` instead of silently dropping the item.
+- `AddQueueProcessor.DisposeAsync` drains buffered items (completes the writer, then awaits the consumer) and aborts the consumer only after the configurable `DrainTimeout` grace period, so in-flight batches are no longer lost while shutdown stays bounded even when a provider ignores cancellation.
+- `AddQueueProcessor.SetCancellationToken` links the supplied token to the internal source, so cancelling it promptly aborts a pending read, grace delay or batch write instead of only being noticed between batches.
+- `FileDataProvider` file-system calls with no asynchronous equivalent (`Directory.CreateDirectory`, `File.Move`, `Directory.Exists`, `Directory.Delete`) are now called synchronously instead of being wrapped in `Task.Run`, which added a thread-pool hop without making the call non-blocking.
+- Receiver notification loops remain sequential (`foreach` + `await`) to preserve ordering guarantees.
+- `DataStore` remains synchronous, backed by `ConcurrentDictionary` — no async overhead for pure in-memory operations.
+- Source generators updated with required `using` statements for compilation.
+
+### Fixed
+
+- Source generator compilation errors (missing `using System.Collections.Generic`, `System.Linq`, `System`).
+- `AddQueueProcessor.CompleteAsync` signature and implementation.
+- `DbProvider.ExecuteQueryAsync` `Func` overload returns `IAsyncEnumerable`; the unusable `Action` overload has been removed (see Signature Changes).
+- `EntityTable.DeleteAsync` now reuses the single `DbContext` it resolved instead of resolving the context a second time, which could load the entity from one context and remove it through another.
+- Removed the dead private `EntityTable.Query` helper.
+- `AddQueueProcessor` no longer leaves a pre-loop fault unobserved: the consumer loop is wrapped so a failure is logged rather than surfacing only at disposal.
+- Added regression tests covering gate reentrancy, `Flush` being terminal, dispose-time draining, bounded shutdown when a provider's batch write hangs, `SetCancellationToken` propagation, and the surviving `ExecuteQueryAsync` `Func` overload, plus an `EntityTable` CRUD integration test against SQLite (the playbook's Phase D gate).
+
+### Migration Guide
+
+1. **Update all calls** to use the new `Async` suffix methods with `await`.
+2. **Add `CancellationToken`** parameters where required (default `CancellationToken.None` for fire-and-forget).
+3. **Replace `GetMultiple` calls** with `GetAllAsync(new QueryOptions { ... }, ct)`.
+4. **Call `ModelBuilderExtension.ApplySoftDeleteQueryFilter(modelBuilder)`** in your `DbContext.OnModelCreating` to enable automatic soft-delete filtering.
+5. **Update receiver implementations** to return `Task` from `AddedAsync`/`DeletedAsync`/`UpdatedAsync`/`AddedRangeAsync`/`InitialListAsync`.
+6. **Replace `StateProvider.ExecuteThreadSafe`** calls with `ExecuteThreadSafeAsync`.
+7. **Remove any `.Result`/`.Wait()`/`.GetAwaiter().GetResult()`** — the analyzer will now flag these as errors.
+8. **Replace `ExecuteQueryAsync(Action<...>)` calls** with the remaining `Func<...>` overloads — the `Action` overloads could not express a query and have been removed.
+
+## [0.1.0] - 2024-XX-XX
+
+### Added
+
+- Initial release of Xpleria.BitFlow reactive data flow library
+- In-memory providers, EF Core providers, entity tables, DI extensions
+- SignalR integration for real-time updates
+- TypeScript client

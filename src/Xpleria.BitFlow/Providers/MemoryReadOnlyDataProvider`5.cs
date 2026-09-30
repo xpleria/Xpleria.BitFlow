@@ -9,6 +9,8 @@ namespace Xpleria.BitFlow.Providers;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using Lamar;
 using Microsoft.Extensions.Logging;
 using Xpleria.BitFlow.Receivers;
@@ -48,64 +50,106 @@ public class MemoryReadOnlyDataProvider<TKey, TDataType, TReceiver, TDataStore, 
     protected IDataStore<TKey, TDataType> DataStore { get; }
 
     /// <inheritdoc/>
-    public override TKey Add(TDataType dataObject) => this.StateProvider.ExecuteThreadSafe(() => this.AddInternal(dataObject));
-
-    /// <inheritdoc/>
-    public override int AddRange(IEnumerable<TDataType> dataObjects) => this.StateProvider.ExecuteThreadSafe(() => this.AddRangeInternal(dataObjects));
-
-    /// <inheritdoc/>
-    public override IEnumerable<TDataType> GetAll() => this.StateProvider.ExecuteThreadSafe(() => this.DataStore.Values.ToList().AsEnumerable());
-
-    /// <summary>
-    /// Executes the given query in a thread-safe environment and returns an enumerable of the result.
-    /// </summary>
-    /// <inheritdoc/>
-    public override IEnumerable<TDataType> ExecuteQuery(Action<IEnumerable<TDataType>> query)
+    public override async Task<TKey> AddAsync(TDataType dataObject, CancellationToken cancellationToken = default)
     {
-        var enumerable = Enumerable.Empty<TDataType>();
-        if (query is null)
-        {
-            return enumerable;
-        }
-
-        this.StateProvider.ExecuteThreadSafe(() => enumerable = this.ExecuteQueryInternal(query));
-
-        return enumerable;
+        return await this.StateProvider.ExecuteThreadSafeAsync(
+            async () =>
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                return await this.AddInternalAsync(dataObject, cancellationToken).ConfigureAwait(false);
+            },
+            cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc/>
-    public override IEnumerable<TDataType> Where(Func<TDataType, bool> predicate) => this.StateProvider.ExecuteThreadSafe(() => this.DataStore.Values.ToList().Where(predicate));
+    public override async Task<int> AddRangeAsync(IEnumerable<TDataType> dataObjects, CancellationToken cancellationToken = default)
+    {
+        return await this.StateProvider.ExecuteThreadSafeAsync(
+            async () =>
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                return await this.AddRangeInternalAsync(dataObjects, cancellationToken).ConfigureAwait(false);
+            },
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc/>
+    public override async IAsyncEnumerable<TDataType> ExecuteQueryAsync(Func<IEnumerable<TDataType>, IEnumerable<TDataType>> query, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default)
+    {
+        if (query is null)
+        {
+            yield break;
+        }
+
+        var result = await this.StateProvider.ExecuteThreadSafeAsync(
+            async () =>
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                return query(this.DataStore.Values.AsEnumerable());
+            },
+            cancellationToken).ConfigureAwait(false);
+
+        foreach (var item in result)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            yield return item;
+        }
+    }
+
+    /// <inheritdoc/>
+    public override async IAsyncEnumerable<TDataType> GetAllAsync([System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default)
+    {
+        foreach (var item in this.DataStore.Values.ToList())
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            yield return item;
+        }
+    }
+
+    /// <inheritdoc/>
+    public override async IAsyncEnumerable<TDataType> WhereAsync(Func<TDataType, bool> predicate, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default)
+    {
+        foreach (var item in this.DataStore.Values.ToList().Where(predicate))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            yield return item;
+        }
+    }
 
     /// <summary>
-    /// Adds the given data to the dictionary. This method does not use <see cref="StateProvider.ExecuteThreadSafe(Action)"/>
-    /// and hence can be wrapped in it, when called from a public method. Caution: Do not call a public method when overriding
+    /// Adds the given data to the dictionary. This method does not use
+    /// <see cref="StateProvider.ExecuteThreadSafeAsync(Func{Task}, CancellationToken)"/> and hence can be wrapped in it,
+    /// when called from a public method. Caution: Do not call a public method when overriding
     /// this method, as it will cause a deadlock.
     /// </summary>
     /// <param name="dataObject">The data to be added to the database.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>Returns the ID of the database entry corresponding
     /// to the data that was added.</returns>
-    protected virtual TKey AddInternal(TDataType dataObject)
+    protected virtual async Task<TKey> AddInternalAsync(TDataType dataObject, CancellationToken cancellationToken)
     {
         var id = this.AddToStore(dataObject);
-        this.StateProvider.Added(dataObject);
+        await this.StateProvider.AddedAsync(dataObject, cancellationToken).ConfigureAwait(false);
 
         // TODO: Move receiver notification to a separate long running task.
         foreach (var receiver in this.Receivers)
         {
-            receiver.Added(dataObject);
+            await receiver.AddedAsync(dataObject, cancellationToken).ConfigureAwait(false);
         }
 
         return id;
     }
 
     /// <summary>
-    /// Adds the given data to the dictionary. This method does not use <see cref="StateProvider.ExecuteThreadSafe(Action)"/>
-    /// and hence can be wrapped in it, when called from a public method. Caution: Do not call a public method when overriding
+    /// Adds the given data to the dictionary. This method does not use
+    /// <see cref="StateProvider.ExecuteThreadSafeAsync(Func{Task}, CancellationToken)"/> and hence can be wrapped in it,
+    /// when called from a public method. Caution: Do not call a public method when overriding
     /// this method, as it will cause a deadlock.
     /// </summary>
     /// <param name="dataObjects">The data to be added to the database.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>Returns the number of rows affected.</returns>
-    protected virtual int AddRangeInternal(IEnumerable<TDataType> dataObjects)
+    protected virtual async Task<int> AddRangeInternalAsync(IEnumerable<TDataType> dataObjects, CancellationToken cancellationToken)
     {
         var list = new List<TDataType>();
         foreach (var dataObject in dataObjects)
@@ -114,12 +158,12 @@ public class MemoryReadOnlyDataProvider<TKey, TDataType, TReceiver, TDataStore, 
             list.Add(dataObject);
         }
 
-        this.StateProvider.AddedRange(list);
+        await this.StateProvider.AddedRangeAsync(list, cancellationToken).ConfigureAwait(false);
 
         // TODO: Move receiver notification to a separate long running task.
         foreach (var receiver in this.Receivers)
         {
-            receiver.AddedRange(list);
+            await receiver.AddedRangeAsync(list, cancellationToken).ConfigureAwait(false);
         }
 
         return list.Count;
@@ -140,20 +184,6 @@ public class MemoryReadOnlyDataProvider<TKey, TDataType, TReceiver, TDataStore, 
 
         this.DataStore.Add(id, dataObject);
         return id;
-    }
-
-    /// <summary>
-    /// Executes the given query and returns an enumerable of the result.
-    /// </summary>
-    /// <param name="query">The action that executes the query.</param>
-    /// <returns>The given query and returns an enumerable of the result.</returns>
-    protected virtual IEnumerable<TDataType> ExecuteQueryInternal(Action<IEnumerable<TDataType>> query)
-    {
-        IEnumerable<TDataType> enumerable;
-        var values = this.DataStore.Values.AsEnumerable();
-        query(values);
-        enumerable = values.ToList();
-        return enumerable;
     }
 
     /// <summary>

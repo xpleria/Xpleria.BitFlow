@@ -6,35 +6,16 @@
 
 namespace Xpleria.BitFlow.Providers;
 
-using System;
-using System.Collections.Generic;
-
 /// <summary>
 /// A generic interface for a file Provider.
 /// </summary>
 /// <typeparam name="TKey">The type of key used by the model.</typeparam>
 /// <typeparam name="TFileDataModel">The type of the file data model that the provider manages.</typeparam>
-public interface IFileDataProvider<TKey, TFileDataModel> : IFileDataProvider<TKey>
+/// <remarks>
+/// Read operations (<c>GetAllAsync</c>, <c>WhereAsync</c>, <c>GetOneAsync</c>) are inherited from
+/// <see cref="IReadOnlyDataProvider{TKey, TFileDataModel}"/> as <see cref="IAsyncEnumerable{T}"/>.
+/// This interface adds only the file-system specific members.
+/// </remarks>
+public interface IFileDataProvider<TKey, TFileDataModel> : IFileDataProvider<TKey>, IReadOnlyDataProvider<TKey, TFileDataModel>
 {
-    /// <summary>
-    /// Gets all data entries.
-    /// </summary>
-    /// <returns>Returns the list of all data entries,
-    /// empty list if no entries exist.</returns>
-    IEnumerable<TFileDataModel> GetAll();
-
-    /// <summary>
-    /// Filters a sequence of values based on a predicate.
-    /// </summary>
-    /// <param name="predicate">A function to test each element for a condition.</param>
-    /// <returns>An <see cref="IEnumerable{TDataType}"/> that contains elements from the input
-    /// sequence that satisfy the condition.</returns>
-    IEnumerable<TFileDataModel> Where(Func<TFileDataModel, bool> predicate);
-
-    /// <summary>
-    /// Gets the data entry corresponding to the given ID.
-    /// </summary>
-    /// <param name="id">The ID of the data entry that is to be fetched.</param>
-    /// <returns>Returns the data corresponding to the given ID, null if not found.</returns>
-    TFileDataModel? GetOne(TKey id);
 }
