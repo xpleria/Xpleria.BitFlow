@@ -39,7 +39,6 @@
 	</ItemGroup>
 
 	<PropertyGroup Label="Package versions used">
-		<LamarPkgVer>13.0.0</LamarPkgVer>
 		<MicrosoftCodeAnalysisPkgVer>10.0.400</MicrosoftCodeAnalysisPkgVer>
 		<NewtonsoftJsonPkgVer>13.0.1</NewtonsoftJsonPkgVer>
 		<StyleCopAnalyzersPkgVer>1.2.0-beta.556</StyleCopAnalyzersPkgVer>

@@ -13,7 +13,7 @@ using System.Diagnostics;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using Lamar;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Shouldly;
@@ -32,7 +32,7 @@ public class AsyncMigrationRegressionTests
     [Fact]
     public async Task StateProvider_NestedExecuteThreadSafe_DoesNotDeadlock()
     {
-        var provider = new TestStateProvider(new Container(_ => { }), NullLogger<ReadOnlyStateProvider<TestModel>>.Instance);
+        var provider = new TestStateProvider(NullLogger<ReadOnlyStateProvider<TestModel>>.Instance);
 
         var nested = provider.ExecuteThreadSafeAsync(async () =>
         {
@@ -48,7 +48,7 @@ public class AsyncMigrationRegressionTests
     [Fact]
     public async Task StateProvider_NestedExecuteThreadSafeGeneric_DoesNotDeadlock()
     {
-        var provider = new TestStateProvider(new Container(_ => { }), NullLogger<ReadOnlyStateProvider<TestModel>>.Instance);
+        var provider = new TestStateProvider(NullLogger<ReadOnlyStateProvider<TestModel>>.Instance);
 
         var nested = provider.ExecuteThreadSafeAsync(() => provider.ExecuteThreadSafeAsync(async () => await Task.FromResult(42)));
 
@@ -62,21 +62,20 @@ public class AsyncMigrationRegressionTests
     public async Task AddQueueProcessor_FlushIsTerminal_AndDrainsOnDispose()
     {
         MemoryReadOnlyDataProvider<int, TestModel, TestReadOnlyReceiver, TestDataStore, TestReadOnlyStateProvider> provider = null;
-        var container = new Container(cfg =>
-        {
-            cfg.For(typeof(ILogger<>)).Use(typeof(NullLogger<>));
-            cfg.For<TestDataStore>().Use<TestDataStore>();
-            cfg.For<TestReadOnlyStateProvider>().Use(_ => new TestReadOnlyStateProvider(_.GetInstance<IContainer>(), NullLogger<ReadOnlyStateProvider<TestModel>>.Instance));
-            cfg.For<TestReadOnlyReceiver>().Use(_ => new TestReadOnlyReceiver());
-            cfg.For<MemoryReadOnlyDataProvider<int, TestModel, TestReadOnlyReceiver, TestDataStore, TestReadOnlyStateProvider>>().Use(_ => provider!);
-        });
+        var services = new ServiceCollection();
+        services.AddTransient(typeof(ILogger<>), typeof(NullLogger<>));
+        services.AddTransient<TestDataStore>();
+        services.AddTransient<TestReadOnlyStateProvider>(_ => new TestReadOnlyStateProvider(NullLogger<ReadOnlyStateProvider<TestModel>>.Instance));
+        services.AddTransient<TestReadOnlyReceiver>(_ => new TestReadOnlyReceiver());
+        services.AddTransient<MemoryReadOnlyDataProvider<int, TestModel, TestReadOnlyReceiver, TestDataStore, TestReadOnlyStateProvider>>(_ => provider!);
+        var serviceProvider = services.BuildServiceProvider();
 
         provider = new MemoryReadOnlyDataProvider<int, TestModel, TestReadOnlyReceiver, TestDataStore, TestReadOnlyStateProvider>(
-            container,
+            serviceProvider,
             NullLogger<MemoryReadOnlyDataProvider<int, TestModel, TestReadOnlyReceiver, TestDataStore, TestReadOnlyStateProvider>>.Instance);
 
         var processor = new AddQueueProcessor<int, TestModel, MemoryReadOnlyDataProvider<int, TestModel, TestReadOnlyReceiver, TestDataStore, TestReadOnlyStateProvider>, TestReadOnlyStateProvider>(
-            container,
+            serviceProvider.GetRequiredService<IServiceScopeFactory>(),
             NullLogger<AddQueueProcessor<int, TestModel, MemoryReadOnlyDataProvider<int, TestModel, TestReadOnlyReceiver, TestDataStore, TestReadOnlyStateProvider>, TestReadOnlyStateProvider>>.Instance);
 
         processor.EnqueueAdd(new TestModel(1));
@@ -98,14 +97,13 @@ public class AsyncMigrationRegressionTests
     public async Task MemoryReadOnlyDataProvider_ExecuteQueryAsync_FuncFilters()
     {
         var logger = NullLogger<MemoryReadOnlyDataProvider<int, TestModel, TestReadOnlyReceiver, TestDataStore, TestReadOnlyStateProvider>>.Instance;
-        var container = new Container(cfg =>
-        {
-            cfg.For(typeof(ILogger<>)).Use(typeof(NullLogger<>));
-            cfg.For<TestDataStore>().Use<TestDataStore>();
-            cfg.For<TestReadOnlyStateProvider>().Use(_ => new TestReadOnlyStateProvider(_.GetInstance<IContainer>(), NullLogger<ReadOnlyStateProvider<TestModel>>.Instance));
-            cfg.For<TestReadOnlyReceiver>().Use(_ => new TestReadOnlyReceiver());
-        });
-        var provider = new MemoryReadOnlyDataProvider<int, TestModel, TestReadOnlyReceiver, TestDataStore, TestReadOnlyStateProvider>(container, logger);
+        var services = new ServiceCollection();
+        services.AddTransient(typeof(ILogger<>), typeof(NullLogger<>));
+        services.AddTransient<TestDataStore>();
+        services.AddTransient<TestReadOnlyStateProvider>(_ => new TestReadOnlyStateProvider(NullLogger<ReadOnlyStateProvider<TestModel>>.Instance));
+        services.AddTransient<TestReadOnlyReceiver>(_ => new TestReadOnlyReceiver());
+        var serviceProvider = services.BuildServiceProvider();
+        var provider = new MemoryReadOnlyDataProvider<int, TestModel, TestReadOnlyReceiver, TestDataStore, TestReadOnlyStateProvider>(serviceProvider, logger);
 
         await provider.AddAsync(new TestModel(10));
         await provider.AddAsync(new TestModel(20));
@@ -119,20 +117,19 @@ public class AsyncMigrationRegressionTests
     public async Task AddQueueProcessor_DisposeAsync_IsBounded_WhenProviderWriteHangs()
     {
         HangingAddProvider provider = null;
-        var container = new Container(cfg =>
-        {
-            cfg.For(typeof(ILogger<>)).Use(typeof(NullLogger<>));
-            cfg.For<TestDataStore>().Use<TestDataStore>();
-            cfg.For<TestReadOnlyStateProvider>().Use(_ => new TestReadOnlyStateProvider(_.GetInstance<IContainer>(), NullLogger<ReadOnlyStateProvider<TestModel>>.Instance));
-            cfg.For<TestReadOnlyReceiver>().Use(_ => new TestReadOnlyReceiver());
-            cfg.For<HangingAddProvider>().Use(_ => provider);
-        });
+        var services = new ServiceCollection();
+        services.AddTransient(typeof(ILogger<>), typeof(NullLogger<>));
+        services.AddTransient<TestDataStore>();
+        services.AddTransient<TestReadOnlyStateProvider>(_ => new TestReadOnlyStateProvider(NullLogger<ReadOnlyStateProvider<TestModel>>.Instance));
+        services.AddTransient<TestReadOnlyReceiver>(_ => new TestReadOnlyReceiver());
+        services.AddTransient<HangingAddProvider>(_ => provider);
+        var serviceProvider = services.BuildServiceProvider();
         provider = new HangingAddProvider(
-            container,
+            serviceProvider,
             NullLogger<MemoryReadOnlyDataProvider<int, TestModel, TestReadOnlyReceiver, TestDataStore, TestReadOnlyStateProvider>>.Instance);
 
         var processor = new AddQueueProcessor<int, TestModel, HangingAddProvider, TestReadOnlyStateProvider>(
-            container,
+            serviceProvider.GetRequiredService<IServiceScopeFactory>(),
             NullLogger<AddQueueProcessor<int, TestModel, HangingAddProvider, TestReadOnlyStateProvider>>.Instance)
         {
             DrainTimeout = TimeSpan.FromMilliseconds(200),
@@ -151,20 +148,19 @@ public class AsyncMigrationRegressionTests
     public async Task AddQueueProcessor_SetCancellationToken_IsHonouredPromptly()
     {
         TokenHonoringHangingProvider provider = null;
-        var container = new Container(cfg =>
-        {
-            cfg.For(typeof(ILogger<>)).Use(typeof(NullLogger<>));
-            cfg.For<TestDataStore>().Use<TestDataStore>();
-            cfg.For<TestReadOnlyStateProvider>().Use(_ => new TestReadOnlyStateProvider(_.GetInstance<IContainer>(), NullLogger<ReadOnlyStateProvider<TestModel>>.Instance));
-            cfg.For<TestReadOnlyReceiver>().Use(_ => new TestReadOnlyReceiver());
-            cfg.For<TokenHonoringHangingProvider>().Use(_ => provider);
-        });
+        var services = new ServiceCollection();
+        services.AddTransient(typeof(ILogger<>), typeof(NullLogger<>));
+        services.AddTransient<TestDataStore>();
+        services.AddTransient<TestReadOnlyStateProvider>(_ => new TestReadOnlyStateProvider(NullLogger<ReadOnlyStateProvider<TestModel>>.Instance));
+        services.AddTransient<TestReadOnlyReceiver>(_ => new TestReadOnlyReceiver());
+        services.AddTransient<TokenHonoringHangingProvider>(_ => provider);
+        var serviceProvider = services.BuildServiceProvider();
         provider = new TokenHonoringHangingProvider(
-            container,
+            serviceProvider,
             NullLogger<MemoryReadOnlyDataProvider<int, TestModel, TestReadOnlyReceiver, TestDataStore, TestReadOnlyStateProvider>>.Instance);
 
         var processor = new AddQueueProcessor<int, TestModel, TokenHonoringHangingProvider, TestReadOnlyStateProvider>(
-            container,
+            serviceProvider.GetRequiredService<IServiceScopeFactory>(),
             NullLogger<AddQueueProcessor<int, TestModel, TokenHonoringHangingProvider, TestReadOnlyStateProvider>>.Instance)
         {
             DrainTimeout = TimeSpan.FromSeconds(10),

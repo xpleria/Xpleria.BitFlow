@@ -8,9 +8,10 @@ namespace Xpleria.BitFlow.Providers;
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using Lamar;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Xpleria.BitFlow.Receivers;
 using Xpleria.BitFlow.SourceGeneration;
@@ -33,27 +34,27 @@ public abstract class ReadOnlyDataProvider<TKey, TDataType, TReceiver, TStatePro
     /// <summary>
     /// Initializes a new instance of the <see cref="ReadOnlyDataProvider{TKey, TDataType, TReceiver, TStateProvider}"/> class.
     /// </summary>
-    /// <param name="container">The IoC Container.</param>
+    /// <param name="serviceProvider">The dependency injection service provider.</param>
     /// <param name="logger">The logging service.</param>
     /// <remarks>
     /// <see cref="InitializeStateVariables"/> is <em>not</em> invoked here: the state provider gate is
     /// async and a constructor cannot await it. Derived types that need initialization call
     /// <see cref="InitializeStateVariablesAsync"/> from their own async setup path.
     /// </remarks>
-    protected ReadOnlyDataProvider(IContainer container, ILogger<ReadOnlyDataProvider<TKey, TDataType, TReceiver, TStateProvider>> logger)
+    protected ReadOnlyDataProvider(IServiceProvider serviceProvider, ILogger<ReadOnlyDataProvider<TKey, TDataType, TReceiver, TStateProvider>> logger)
     {
-        this.Container = container ?? throw new ArgumentNullException(nameof(container));
+        this.ServiceProvider = serviceProvider ?? throw new ArgumentNullException(nameof(serviceProvider));
         this.Logger = logger ?? throw new ArgumentNullException(nameof(logger));
-        this.StateProvider = this.Container.GetInstance<TStateProvider>();
+        this.StateProvider = this.ServiceProvider.GetRequiredService<TStateProvider>();
 
         // TODO: Add try catch
-        this.Receivers = this.Container.GetAllInstances<TReceiver>();
+        this.Receivers = this.ServiceProvider.GetServices<TReceiver>().ToList();
     }
 
     /// <summary>
-    /// Gets the IoC Container.
+    /// Gets the dependency injection service provider.
     /// </summary>
-    protected IContainer Container { get; }
+    protected IServiceProvider ServiceProvider { get; }
 
     /// <summary>
     /// Gets the logging service.

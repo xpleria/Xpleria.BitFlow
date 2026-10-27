@@ -11,7 +11,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using Lamar;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Xpleria.BitFlow.Receivers;
 using Xpleria.BitFlow.SourceGeneration;
@@ -39,10 +39,10 @@ public class MemoryReadOnlyDataProvider<TKey, TDataType, TReceiver, TDataStore, 
     /// <summary>
     /// Initializes a new instance of the <see cref="MemoryReadOnlyDataProvider{TKey, TDataType, TReceiver, TDataStore, TStateProvider}"/> class.
     /// </summary>
-    /// <param name="container">The IoC Container.</param>
+    /// <param name="serviceProvider">The dependency injection service provider.</param>
     /// <param name="logger">The logging service.</param>
-    public MemoryReadOnlyDataProvider(IContainer container, ILogger<MemoryReadOnlyDataProvider<TKey, TDataType, TReceiver, TDataStore, TStateProvider>> logger)
-        : base(container, logger) => this.DataStore = this.Container.GetInstance<TDataStore>();
+    public MemoryReadOnlyDataProvider(IServiceProvider serviceProvider, ILogger<MemoryReadOnlyDataProvider<TKey, TDataType, TReceiver, TDataStore, TStateProvider>> logger)
+        : base(serviceProvider, logger) => this.DataStore = this.ServiceProvider.GetRequiredService<TDataStore>();
 
     /// <summary>
     /// Gets the data store for the model.

@@ -12,7 +12,6 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using Lamar;
 using Microsoft.Extensions.Logging;
 using Xpleria.BitFlow.Receivers;
 using Xpleria.BitFlow.SourceGeneration;
@@ -43,17 +42,17 @@ public abstract class FileDataProvider<TKey, TDataType, TReceiver, TDataStore, T
     /// <summary>
     /// Initializes a new instance of the <see cref="FileDataProvider{TKey, TDataType, TReceiver, TDataStore, TStateProvider}"/> class.
     /// </summary>
-    /// <param name="container">The IoC Container.</param>
+    /// <param name="serviceProvider">The dependency injection service provider.</param>
     /// <param name="logger">The logging service.</param>
     /// <param name="providerFolder">The folder path where the files are stored.</param>
     /// <remarks>
-    /// The provider folder is created eagerly because the IoC container needs the folder to exist
+    /// The provider folder is created eagerly because the folder must exist
     /// before any derived constructor runs. The per-folder model scan is <em>not</em> performed here:
     /// constructors cannot await, so it is deferred to <see cref="InitializeFileModelsAsync"/>, which
     /// the host must call once after construction.
     /// </remarks>
-    protected FileDataProvider(IContainer container, ILogger<FileDataProvider<TKey, TDataType, TReceiver, TDataStore, TStateProvider>> logger, string providerFolder)
-        : base(container, logger)
+    protected FileDataProvider(IServiceProvider serviceProvider, ILogger<FileDataProvider<TKey, TDataType, TReceiver, TDataStore, TStateProvider>> logger, string providerFolder)
+        : base(serviceProvider, logger)
     {
         this.ProviderFolder = providerFolder;
         _ = Directory.CreateDirectory(providerFolder);

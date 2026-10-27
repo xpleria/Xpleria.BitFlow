@@ -12,8 +12,8 @@ using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
-using Lamar;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Xpleria.BitFlow.EFCore.Config;
 
@@ -21,7 +21,7 @@ using Xpleria.BitFlow.EFCore.Config;
 /// <typeparam name="TKey">The entity key type.</typeparam>
 /// <typeparam name="TEntity">The entity type.</typeparam>
 /// <typeparam name="TDbContext">The EF Core context type.</typeparam>
-public abstract class EntityTable<TKey, TEntity, TDbContext>(IContainer container, ILogger logger, ITableConfig tableConfig)
+public abstract class EntityTable<TKey, TEntity, TDbContext>(IServiceProvider serviceProvider, ILogger logger, ITableConfig tableConfig)
     : IEntityTable<TKey, TEntity>
     where TKey : notnull
     where TEntity : class, IEntity<TKey>
@@ -30,8 +30,8 @@ public abstract class EntityTable<TKey, TEntity, TDbContext>(IContainer containe
     /// <inheritdoc/>
     public ITableConfig TableConfig { get; } = tableConfig;
 
-    /// <summary>Gets the IoC container.</summary>
-    protected IContainer Container { get; } = container;
+    /// <summary>Gets the dependency injection service provider.</summary>
+    protected IServiceProvider ServiceProvider { get; } = serviceProvider;
 
     /// <summary>Gets the logger.</summary>
     protected ILogger Logger { get; } = logger;
@@ -194,7 +194,7 @@ public abstract class EntityTable<TKey, TEntity, TDbContext>(IContainer containe
 
     /// <summary>Gets the context object for the database.</summary>
     /// <returns>The database context.</returns>
-    protected virtual TDbContext GetDbContext() => this.Container.GetInstance<TDbContext>();
+    protected virtual TDbContext GetDbContext() => this.ServiceProvider.GetRequiredService<TDbContext>();
 
     /// <summary>Called before adding an entity.</summary>
     /// <param name="entity">The entity to add.</param>

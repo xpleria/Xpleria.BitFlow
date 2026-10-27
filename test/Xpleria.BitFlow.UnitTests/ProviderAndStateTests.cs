@@ -9,7 +9,7 @@ namespace Xpleria.BitFlow.UnitTests;
 
 using System.Collections.Generic;
 using System.Linq;
-using Lamar;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Shouldly;
@@ -23,8 +23,7 @@ public class ProviderAndStateTests
     [Fact]
     public async Task StateProvider_ExecutesSafely_AndTracksInitialization()
     {
-        var container = new Container(_ => { });
-        var provider = new TestStateProvider(container, NullLogger<ReadOnlyStateProvider<TestModel>>.Instance);
+        var provider = new TestStateProvider(NullLogger<ReadOnlyStateProvider<TestModel>>.Instance);
         var sawLock = false;
 
         await provider.ExecuteThreadSafeAsync(() =>
@@ -59,8 +58,7 @@ public class ProviderAndStateTests
     [Fact]
     public async Task StateProvider_AsyncMethods_ExecuteAndReturnValues()
     {
-        var container = new Container(_ => { });
-        var provider = new TestStateProvider(container, NullLogger<ReadOnlyStateProvider<TestModel>>.Instance);
+        var provider = new TestStateProvider(NullLogger<ReadOnlyStateProvider<TestModel>>.Instance);
         var called = false;
 
         await provider.ExecuteThreadSafeAsync(async () =>
@@ -83,14 +81,13 @@ public class ProviderAndStateTests
     public async Task MemoryReadOnlyDataProvider_Adds_AndFilters_Data()
     {
         var logger = NullLogger<MemoryReadOnlyDataProvider<int, TestModel, TestReadOnlyReceiver, TestDataStore, TestReadOnlyStateProvider>>.Instance;
-        var container = new Container(cfg =>
-        {
-            cfg.For(typeof(ILogger<>)).Use(typeof(NullLogger<>));
-            cfg.For<TestDataStore>().Use<TestDataStore>();
-            cfg.For<TestReadOnlyStateProvider>().Use(_ => new TestReadOnlyStateProvider(_.GetInstance<IContainer>(), NullLogger<ReadOnlyStateProvider<TestModel>>.Instance));
-            cfg.For<TestReadOnlyReceiver>().Use(_ => new TestReadOnlyReceiver());
-        });
-        var provider = new MemoryReadOnlyDataProvider<int, TestModel, TestReadOnlyReceiver, TestDataStore, TestReadOnlyStateProvider>(container, logger);
+        var services = new ServiceCollection();
+        services.AddTransient(typeof(ILogger<>), typeof(NullLogger<>));
+        services.AddTransient<TestDataStore>();
+        services.AddTransient<TestReadOnlyStateProvider>(_ => new TestReadOnlyStateProvider(NullLogger<ReadOnlyStateProvider<TestModel>>.Instance));
+        services.AddTransient<TestReadOnlyReceiver>(_ => new TestReadOnlyReceiver());
+        var serviceProvider = services.BuildServiceProvider();
+        var provider = new MemoryReadOnlyDataProvider<int, TestModel, TestReadOnlyReceiver, TestDataStore, TestReadOnlyStateProvider>(serviceProvider, logger);
 
         await provider.AddAsync(new TestModel(10));
         await provider.AddAsync(new TestModel(20));
@@ -104,17 +101,16 @@ public class ProviderAndStateTests
     [Fact]
     public async Task MemoryDataProvider_UpdateAndDelete_NotifyStateAndReceivers()
     {
-        var stateProvider = new TestStateProvider(new Container(_ => { }), NullLogger<ReadOnlyStateProvider<TestModel>>.Instance);
+        var stateProvider = new TestStateProvider(NullLogger<ReadOnlyStateProvider<TestModel>>.Instance);
         var receiver = new TestReceiver();
-        var container = new Container(cfg =>
-        {
-            cfg.For(typeof(ILogger<>)).Use(typeof(NullLogger<>));
-            cfg.For<TestDataStore>().Use<TestDataStore>();
-            cfg.For<TestStateProvider>().Use(stateProvider);
-            cfg.For<TestReceiver>().Use(receiver);
-        });
+        var services = new ServiceCollection();
+        services.AddTransient(typeof(ILogger<>), typeof(NullLogger<>));
+        services.AddTransient<TestDataStore>();
+        services.AddSingleton(stateProvider);
+        services.AddSingleton(receiver);
+        var serviceProvider = services.BuildServiceProvider();
 
-        var provider = new TestMemoryDataProvider(container, NullLogger<TestMemoryDataProvider>.Instance);
+        var provider = new TestMemoryDataProvider(serviceProvider, NullLogger<TestMemoryDataProvider>.Instance);
         var original = new TestModel(9);
 
         await provider.AddAsync(original);

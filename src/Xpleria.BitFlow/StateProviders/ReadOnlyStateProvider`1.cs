@@ -6,7 +6,6 @@
 
 namespace Xpleria.BitFlow.StateProviders;
 
-using Lamar;
 using Microsoft.Extensions.Logging;
 using System.Collections.Generic;
 using System.Threading;
@@ -19,16 +18,10 @@ using System.Threading.Tasks;
 /// <remarks>
 /// Initializes a new instance of the <see cref="ReadOnlyStateProvider{TDataType}"/> class.
 /// </remarks>
-/// <param name="container">The IoC Container.</param>
 /// <param name="logger">The logging service.</param>
-public class ReadOnlyStateProvider<TDataType>(IContainer container, ILogger<ReadOnlyStateProvider<TDataType>> logger)
+public class ReadOnlyStateProvider<TDataType>(ILogger<ReadOnlyStateProvider<TDataType>> logger)
     : StateProvider, IReadOnlyStateProvider<TDataType>
 {
-    /// <summary>
-    /// Gets the IoC container.
-    /// </summary>
-    protected IContainer Container { get; } = container;
-
     /// <summary>
     /// Gets the logging service.
     /// </summary>

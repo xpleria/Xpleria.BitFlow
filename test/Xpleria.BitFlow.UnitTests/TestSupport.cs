@@ -12,8 +12,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using Lamar;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Xpleria.BitFlow.EFCore;
 using Xpleria.BitFlow.Providers;
@@ -66,8 +66,8 @@ internal sealed class TestDataStore : DataStore<int, TestModel>
 
 internal sealed class TestReadOnlyStateProvider : ReadOnlyStateProvider<TestModel>
 {
-    public TestReadOnlyStateProvider(IContainer container, ILogger<ReadOnlyStateProvider<TestModel>> logger)
-        : base(container, logger)
+    public TestReadOnlyStateProvider(ILogger<ReadOnlyStateProvider<TestModel>> logger)
+        : base(logger)
     {
     }
 
@@ -109,8 +109,8 @@ internal sealed class TestReadOnlyReceiver : EmptyReadOnlyDataReceiver<TestModel
 
 internal sealed class TestStateProvider : StateProvider<TestModel>
 {
-    public TestStateProvider(IContainer container, ILogger<ReadOnlyStateProvider<TestModel>> logger)
-        : base(container, logger)
+    public TestStateProvider(ILogger<ReadOnlyStateProvider<TestModel>> logger)
+        : base(logger)
     {
     }
 
@@ -168,20 +168,20 @@ internal sealed class TestReceiver : EmptyDataReceiver<TestModel>
 
 internal sealed class TestMemoryDataProvider : MemoryDataProvider<int, TestModel, TestReceiver, TestDataStore, TestStateProvider>
 {
-    public TestMemoryDataProvider(IContainer container, ILogger<TestMemoryDataProvider> logger)
-        : base(container, logger)
+    public TestMemoryDataProvider(IServiceProvider serviceProvider, ILogger<TestMemoryDataProvider> logger)
+        : base(serviceProvider, logger)
     {
     }
 
     public TestStateProvider TestStateProvider => (TestStateProvider)this.StateProvider;
 
-    public TestReceiver Receiver => this.Container.GetAllInstances<TestReceiver>().Single();
+    public TestReceiver Receiver => this.ServiceProvider.GetServices<TestReceiver>().Single();
 }
 
 internal sealed class HangingAddProvider : MemoryReadOnlyDataProvider<int, TestModel, TestReadOnlyReceiver, TestDataStore, TestReadOnlyStateProvider>
 {
-    public HangingAddProvider(IContainer container, ILogger<MemoryReadOnlyDataProvider<int, TestModel, TestReadOnlyReceiver, TestDataStore, TestReadOnlyStateProvider>> logger)
-        : base(container, logger)
+    public HangingAddProvider(IServiceProvider serviceProvider, ILogger<MemoryReadOnlyDataProvider<int, TestModel, TestReadOnlyReceiver, TestDataStore, TestReadOnlyStateProvider>> logger)
+        : base(serviceProvider, logger)
     {
     }
 
@@ -195,8 +195,8 @@ internal sealed class HangingAddProvider : MemoryReadOnlyDataProvider<int, TestM
 
 internal sealed class TokenHonoringHangingProvider : MemoryReadOnlyDataProvider<int, TestModel, TestReadOnlyReceiver, TestDataStore, TestReadOnlyStateProvider>
 {
-    public TokenHonoringHangingProvider(IContainer container, ILogger<MemoryReadOnlyDataProvider<int, TestModel, TestReadOnlyReceiver, TestDataStore, TestReadOnlyStateProvider>> logger)
-        : base(container, logger)
+    public TokenHonoringHangingProvider(IServiceProvider serviceProvider, ILogger<MemoryReadOnlyDataProvider<int, TestModel, TestReadOnlyReceiver, TestDataStore, TestReadOnlyStateProvider>> logger)
+        : base(serviceProvider, logger)
     {
     }
 

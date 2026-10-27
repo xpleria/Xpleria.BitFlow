@@ -11,9 +11,9 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using Lamar;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Shouldly;
@@ -37,13 +37,12 @@ public class SqliteEntityTableTests
         var context = new SqliteTestDbContext(options);
         context.Database.EnsureCreated();
 
-        var container = new Container(cfg =>
-        {
-            cfg.For(typeof(ILogger<>)).Use(typeof(NullLogger<>));
-            cfg.For<SqliteTestDbContext>().Use(_ => context);
-        });
+        var services = new ServiceCollection();
+        services.AddTransient(typeof(ILogger<>), typeof(NullLogger<>));
+        services.AddSingleton(context);
+        var serviceProvider = services.BuildServiceProvider();
 
-        var table = new SqliteTestEntityTable(container, NullLogger.Instance, new TableConfig(deleteAllowed: true, updateAllowed: true));
+        var table = new SqliteTestEntityTable(serviceProvider, NullLogger.Instance, new TableConfig(deleteAllowed: true, updateAllowed: true));
         var id = Guid.NewGuid();
 
         // Add + SaveChanges
@@ -88,13 +87,12 @@ public class SqliteEntityTableTests
         var context = new SqliteTestDbContext(options);
         context.Database.EnsureCreated();
 
-        var container = new Container(cfg =>
-        {
-            cfg.For(typeof(ILogger<>)).Use(typeof(NullLogger<>));
-            cfg.For<SqliteTestDbContext>().Use(_ => context);
-        });
+        var services = new ServiceCollection();
+        services.AddTransient(typeof(ILogger<>), typeof(NullLogger<>));
+        services.AddSingleton(context);
+        var serviceProvider = services.BuildServiceProvider();
 
-        var table = new SqliteTestEntityTable(container, NullLogger.Instance, new TableConfig(deleteAllowed: true, updateAllowed: true));
+        var table = new SqliteTestEntityTable(serviceProvider, NullLogger.Instance, new TableConfig(deleteAllowed: true, updateAllowed: true));
         var cancelled = new CancellationToken(canceled: true);
 
         await Should.ThrowAsync<OperationCanceledException>(
@@ -105,8 +103,8 @@ public class SqliteEntityTableTests
 /// <summary>An entity table over the SQLite-backed test context.</summary>
 internal sealed class SqliteTestEntityTable : EntityTable<Guid, SqliteTestEntity, SqliteTestDbContext>
 {
-    public SqliteTestEntityTable(IContainer container, ILogger logger, ITableConfig tableConfig)
-        : base(container, logger, tableConfig)
+    public SqliteTestEntityTable(IServiceProvider serviceProvider, ILogger logger, ITableConfig tableConfig)
+        : base(serviceProvider, logger, tableConfig)
     {
     }
 }

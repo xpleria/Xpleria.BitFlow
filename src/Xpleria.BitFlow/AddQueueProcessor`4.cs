@@ -11,7 +11,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Channels;
 using System.Threading.Tasks;
-using Lamar;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Xpleria.BitFlow.StateProviders;
 
@@ -41,14 +41,18 @@ public class AddQueueProcessor<TKey, TDataType, TProvider, TStateProvider> : IAd
     /// <summary>
     /// Initializes a new instance of the <see cref="AddQueueProcessor{TKey, TDataType, TReceiver, TStateProvider}"/> class.
     /// </summary>
-    /// <param name="container">The IoC Container.</param>
+    /// <param name="scopeFactory">The dependency injection scope factory.</param>
     /// <param name="logger">The logging service.</param>
-    public AddQueueProcessor(IContainer container, ILogger<AddQueueProcessor<TKey, TDataType, TProvider, TStateProvider>> logger)
+    public AddQueueProcessor(IServiceScopeFactory scopeFactory, ILogger<AddQueueProcessor<TKey, TDataType, TProvider, TStateProvider>> logger)
     {
-        this.Container = container ?? throw new ArgumentNullException(nameof(container));
+        this.ScopeFactory = scopeFactory ?? throw new ArgumentNullException(nameof(scopeFactory));
         this.Logger = logger ?? throw new ArgumentNullException(nameof(logger));
-        this.Provider = this.Container.GetInstance<TProvider>();
-        this.StateProvider = this.Container.GetInstance<TStateProvider>();
+
+        // TStateProvider is resolved once at construction time: it is assumed to be a long-lived
+        // (singleton-shaped) collaborator shared across every flush, unlike TProvider below, which is
+        // re-resolved per flush specifically because it may be Scoped.
+        using var initScope = this.ScopeFactory.CreateScope();
+        this.StateProvider = initScope.ServiceProvider.GetRequiredService<TStateProvider>();
 
         this.queueProcessorTask = Task.Run(this.QueueProcessorAsync);
     }
@@ -70,19 +74,14 @@ public class AddQueueProcessor<TKey, TDataType, TProvider, TStateProvider> : IAd
     public TimeSpan DrainTimeout { get; set; } = TimeSpan.FromSeconds(5);
 
     /// <summary>
-    /// Gets the IoC Container.
+    /// Gets the dependency injection scope factory.
     /// </summary>
-    protected IContainer Container { get; }
+    protected IServiceScopeFactory ScopeFactory { get; }
 
     /// <summary>
     /// Gets the logging service.
     /// </summary>
     protected ILogger Logger { get; }
-
-    /// <summary>
-    /// Gets the provicer.
-    /// </summary>
-    protected TProvider Provider { get; private set; }
 
     /// <summary>
     /// Gets the state provicer.
@@ -133,15 +132,15 @@ public class AddQueueProcessor<TKey, TDataType, TProvider, TStateProvider> : IAd
     /// <summary>
     /// Consumes the queue and flushes buffered items to the provider in batches.
     /// A batch is written when the buffer reaches <see cref="AddQueueBufferLength"/> or when
-    /// <see cref="AddQueueWaitTime"/> elapses with at least one item pending.
+    /// <see cref="AddQueueWaitTime"/> elapses with at least one item pending. <typeparamref name="TProvider"/>
+    /// is resolved fresh from a new DI scope for each batch, rather than held for the processor's
+    /// lifetime, so a <c>Scoped</c>-registered provider is never captured past its intended lifetime.
     /// </summary>
     /// <returns>A task that runs for the lifetime of the queue and completes when it is drained or cancelled.</returns>
     protected virtual async Task QueueProcessorAsync()
     {
         try
         {
-            this.Provider = this.Container.GetInstance<TProvider>();
-
             var dataList = new List<TDataType>();
             while (await this.addQueue.Reader.WaitToReadAsync(this.cancellationTokenSource.Token).ConfigureAwait(false))
             {
@@ -171,7 +170,16 @@ public class AddQueueProcessor<TKey, TDataType, TProvider, TStateProvider> : IAd
                     }
                 }
 
-                await this.WriteBatchAsync(dataList).ConfigureAwait(false);
+                var scope = this.ScopeFactory.CreateAsyncScope();
+                try
+                {
+                    var provider = scope.ServiceProvider.GetRequiredService<TProvider>();
+                    await this.WriteBatchAsync(provider, dataList).ConfigureAwait(false);
+                }
+                finally
+                {
+                    await scope.DisposeAsync().ConfigureAwait(false);
+                }
             }
         }
         catch (OperationCanceledException)
@@ -281,13 +289,14 @@ public class AddQueueProcessor<TKey, TDataType, TProvider, TStateProvider> : IAd
     /// Writes a single batch to the provider. A failed batch is logged and swallowed so it does not
     /// kill the consumer loop.
     /// </summary>
+    /// <param name="provider">The provider to write the batch to, scoped to this batch only.</param>
     /// <param name="dataList">The batch to write.</param>
     /// <returns>A task that completes when the batch has been written.</returns>
-    private async Task WriteBatchAsync(List<TDataType> dataList)
+    private async Task WriteBatchAsync(TProvider provider, List<TDataType> dataList)
     {
         try
         {
-            await this.Provider.AddRangeAsync(dataList, this.cancellationTokenSource.Token).ConfigureAwait(false);
+            await provider.AddRangeAsync(dataList, this.cancellationTokenSource.Token).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {

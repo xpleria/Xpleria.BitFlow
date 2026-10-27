@@ -8,7 +8,6 @@ namespace Xpleria.BitFlow.StateProviders;
 
 using System.Threading;
 using System.Threading.Tasks;
-using Lamar;
 using Microsoft.Extensions.Logging;
 
 /// <summary>
@@ -18,10 +17,9 @@ using Microsoft.Extensions.Logging;
 /// <remarks>
 /// Initializes a new instance of the <see cref="StateProvider{TDataType}"/> class.
 /// </remarks>
-/// <param name="container">The IoC Container.</param>
 /// <param name="logger">The logging service.</param>
-public class StateProvider<TDataType>(IContainer container, ILogger<ReadOnlyStateProvider<TDataType>> logger)
-    : ReadOnlyStateProvider<TDataType>(container, logger), IStateProvider<TDataType>
+public class StateProvider<TDataType>(ILogger<ReadOnlyStateProvider<TDataType>> logger)
+    : ReadOnlyStateProvider<TDataType>(logger), IStateProvider<TDataType>
 {
     /// <inheritdoc/>
     public virtual Task DeletedAsync(TDataType dataObject, CancellationToken cancellationToken = default) => Task.CompletedTask;
