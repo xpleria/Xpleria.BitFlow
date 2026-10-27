@@ -7,12 +7,12 @@ through `EntityTable`3`.
 
 ## Files (reading order)
 
-1. `0010-playbook.md` — the source design (former root `OVERLOAD_OPTIONS_REFACTOR.md`),
+1. `0010-overload-options-refactor-playbook.md` — the source design (former root `OVERLOAD_OPTIONS_REFACTOR.md`),
    unmodified by the plan below.
-2. `0020-plan.md` — the staged collapse plan, including the behaviour-change caveats
+2. `0020-overload-options-refactor-plan.md` — the staged collapse plan, including the behaviour-change caveats
    (`Predicate`/`Take` ordering, `AsNoTracking` default) that are **not** pure
-   refactors — record any such decision in `0030-progress.md` before writing code.
-3. `0030-progress.md` — the status table and the still-open `build/common.prod.props`
+   refactors — record any such decision in `0030-overload-options-refactor-progress.md` before writing code.
+3. `0030-overload-options-refactor-progress.md` — the status table and the still-open `build/common.prod.props`
    `0.1.0` vs. `CHANGELOG.md` `0.2.0` version-string discrepancy this topic tracks.
 
 When this topic is fully verified done, move it into `agent-docs/01-lore/` as a new

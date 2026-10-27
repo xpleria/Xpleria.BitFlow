@@ -1,20 +1,20 @@
 # Lamar Decoupling — Progress Tracker
 
 **Status as of 2026-10-26: no code changes made yet.** This document is the running
-status companion to `0020-plan.md`; it currently records only the verified starting state.
-Update the status table in place as each `0020-plan.md` checkbox closes — don't let this
-file go stale the way `0010-playbook.md`'s own §5 file list did (see
+status companion to `0020-lamar-decoupling-plan.md`; it currently records only the verified starting state.
+Update the status table in place as each `0020-lamar-decoupling-plan.md` checkbox closes — don't let this
+file go stale the way `0010-lamar-decoupling-playbook.md`'s own §5 file list did (see
 "Discrepancies found" below).
 
 ---
 
 ## Status table
 
-One row per file in the real 11-file set (0020-plan.md Phases 1–4), plus the test files
+One row per file in the real 11-file set (0020-lamar-decoupling-plan.md Phases 1–4), plus the test files
 from Phase 6. "Current verified state" reflects the grep/read done on 2026-10-26 —
 re-verify, don't trust this table on a later date.
 
-| File | Role (0020-plan.md phase) | Current verified state |
+| File | Role (0020-lamar-decoupling-plan.md phase) | Current verified state |
 | --- | --- | --- |
 | `src/Xpleria.BitFlow/Providers/ReadOnlyDataProvider`4.cs` | Root #1 (Phase 1) | ❌ Not started. `using Lamar;` L13; `IContainer container` ctor param L43; `GetInstance<TStateProvider>()` L47; `GetAllInstances<TReceiver>()` L50; `IContainer Container` property L56. |
 | `src/Xpleria.BitFlow/AddQueueProcessor`4.cs` | Root #3 — captive-dependency fix (Phase 2) | ❌ Not started. `using Lamar;` L14; `IContainer container` ctor param L46; resolves L50–51; `Container` property L75; **second** resolve in `QueueProcessor()` L143 (the long-lived-instance bug Phase 2 fixes). |
@@ -36,7 +36,7 @@ Generated lower-arity files (`DataProvider`2/3.cs`, `ReadOnlyDataProvider`2/3.cs
 `MemoryDataProvider`2/3/4.cs`, `MemoryReadOnlyDataProvider`2/3/4.cs`,
 `GenericMemoryDataProvider`2/3/4.cs`, `FileDataProvider`2/3/4.cs`,
 `DbProvider`4/5.cs`) are **not listed** — they do not exist as hand-written source;
-see 0020-plan.md Phase 5 for the generator-output check that replaces editing them.
+see 0020-lamar-decoupling-plan.md Phase 5 for the generator-output check that replaces editing them.
 
 ---
 
@@ -46,7 +46,7 @@ Run these from the repo root (`D:/Desk/Workspace/CS/Libs/Xpleria.BitFlow`, forwa
 slashes, bash/MSYS).
 
 ```bash
-# 1. Core "is it done" check — should be 0 hits in src/ once 0020-plan.md's Phases 0-5 land
+# 1. Core "is it done" check — should be 0 hits in src/ once 0020-lamar-decoupling-plan.md's Phases 0-5 land
 #    (test/ may still legitimately reference Lamar as a container-under-test; see Phase 6)
 grep -rln "Lamar\|IContainer" --include=*.cs src/ | grep -v /obj/
 
@@ -75,7 +75,7 @@ dotnet test test/Xpleria.BitFlow.UnitTests/Xpleria.BitFlow.UnitTests.csproj
 
 ## Known risks / things a reviewer must not take on trust
 
-Pulled from playbook §2–§3 — restated here so a reviewer checking off `0020-plan.md`
+Pulled from playbook §2–§3 — restated here so a reviewer checking off `0020-lamar-decoupling-plan.md`
 boxes sees the hazards without re-reading the whole playbook.
 
 - **`AddQueueProcessor`4.cs` captive-dependency risk (playbook §3).** The original
@@ -125,7 +125,7 @@ boxes sees the hazards without re-reading the whole playbook.
 
 ---
 
-## Discrepancies found vs. `0010-playbook.md` (do not edit that file — recorded here instead)
+## Discrepancies found vs. `0010-lamar-decoupling-playbook.md` (do not edit that file — recorded here instead)
 
 - **Banner's 11-file claim: confirmed correct.** The exact 11 files listed in the
   playbook's top banner and in `agent-docs/README.md`'s status table match this
@@ -140,7 +140,7 @@ boxes sees the hazards without re-reading the whole playbook.
   `GenerateGenericArityAttribute`/`GenericArityGenerator.cs`/`WrapperGenerator.cs`)
   that generates the lower-arity variants of each provider family from a single
   hand-written highest-arity file. Only that one hand-written file per family
-  exists in source (e.g. `DataProvider`4.cs`, not `DataProvider`2/3.cs`). 0020-plan.md's
+  exists in source (e.g. `DataProvider`4.cs`, not `DataProvider`2/3.cs`). 0020-lamar-decoupling-plan.md's
   Phase 4 lists the real 6 remaining files; Phase 5 adds a generator-output check
   that the original playbook never considered.
 - **§1's `$(MicrosoftPkgVer)` property name is wrong.** The actual property used

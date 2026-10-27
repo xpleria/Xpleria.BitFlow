@@ -17,21 +17,26 @@ Instructions for AI agents working in this repository.
 3. `agent-docs/01-lore/` holds finished or superseded planning documents, organised as
    topic subfolders (history), kept verbatim as historical record. Do not edit a
    `lore` file's original body to mark things done — append a dated "Progress update"
-   section instead (see `01-lore/02-async-migration/0020-progress.md` for the
-   pattern), so existing line-number citations into it from elsewhere stay valid.
+   section instead (see `01-lore/02-async-migration/0020-async-migration-progress.md`
+   for the pattern), so existing line-number citations into it from elsewhere stay
+   valid.
 
 ## Conventions
 
 - **Three numbered top-level folders**, in reading order: `01-lore/` (history),
   `02-forge/` (active work), `03-horizon/` (future work, not yet staged). All three
   always use topic subfolders — never a flat file directly inside them.
-- **All doc files are lowercase-hyphen-case** (`0010-playbook.md`, not
-  `PLAYBOOK.md`), except `agent-docs/README.md` and `AGENTS.md` themselves.
+- **All doc files are lowercase-hyphen-case with a topic slug**
+  (`0010-lamar-decoupling-playbook.md`, not `PLAYBOOK.md` and not the bare
+  `0010-playbook.md` — name the topic in the filename even if the folder already
+  implies it), except `agent-docs/README.md` and `AGENTS.md` themselves.
 - A `02-forge/`/`03-horizon/` topic subfolder is named for the work, not a date or a
   session. A `01-lore/` topic subfolder is named for the historical subject matter.
-- `02-forge/` topic files: `0010-playbook.md` (design, usually frozen once work
-  starts), `0020-plan.md` (staged checkboxes), `0030-progress.md` (status table,
-  verification commands, known risks). Update `plan`/`progress` in place as items
+- `02-forge/` topic files, e.g. for a topic named `lamar-decoupling`:
+  `0010-lamar-decoupling-playbook.md` (design, usually frozen once work starts),
+  `0020-lamar-decoupling-plan.md` (staged checkboxes),
+  `0030-lamar-decoupling-progress.md` (status table, verification commands, known
+  risks). Update `plan`/`progress` in place as items
   close — don't fork a second file beyond this three-file set unless a plan document
   gets large enough to need a further split (see the `agent-docs-progress-notes`
   skill for when that's worth it).

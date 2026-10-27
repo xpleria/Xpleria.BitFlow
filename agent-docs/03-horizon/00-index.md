@@ -8,7 +8,7 @@ organised as topic subfolders (`xx-topic-slug/`), same convention as `02-forge/`
 ## Topics
 
 None yet — this folder is currently empty of topics. When a future-work idea is
-identified (for example, from `01-lore/01-project-overhaul/0010-overview.md`'s three
+identified (for example, from `01-lore/01-project-overhaul/0010-project-overhaul-overview.md`'s three
 never-picked-up points: telescoping generics, project count/multi-targeting, and
 client/server contract generation), give it its own numbered topic subfolder here with
 a `00-index.md` describing the idea and why it isn't staged yet — not a flat file at

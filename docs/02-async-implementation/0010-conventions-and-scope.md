@@ -79,7 +79,7 @@ is an iterator (`yield return`/`await foreach` body):
 `AddRangeHookAsync`, `DeleteHookAsync`, `GetHookAsync`, `UpdateHookAsync`) are all
 `protected virtual Task<...>`-returning with default `Task.FromResult(...)` bodies
 (`src/Xpleria.BitFlow.EFCore/EntityTable`3.cs:203,209,217,223,230`). This matters
-because `agent-docs/01-lore/02-async-migration/0020-progress.md:140` records these hooks as
+because `agent-docs/01-lore/02-async-migration/0020-async-migration-progress.md:140` records these hooks as
 still synchronous (`protected virtual bool`/`TEntity`) as an open gap — that claim is
 **stale**; the hooks were converted to async in the work that produced
 `CHANGELOG.md [0.2.0]`, and the live source confirms the conversion.

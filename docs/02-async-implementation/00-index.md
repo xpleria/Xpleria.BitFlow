@@ -1,8 +1,8 @@
 # 02 — Async Implementation
 
 This folder is a **fact-checked** review of the async conversion of Xpleria.BitFlow
-(the work described historically in `agent-docs/01-lore/02-async-migration/0010-playbook.md` and
-`agent-docs/01-lore/02-async-migration/0020-progress.md`, and recorded as shipped in
+(the work described historically in `agent-docs/01-lore/02-async-migration/0010-async-migration-playbook.md` and
+`agent-docs/01-lore/02-async-migration/0020-async-migration-progress.md`, and recorded as shipped in
 `CHANGELOG.md` `[0.2.0]`). Every claim in these documents was verified against the
 live source on branch `docs/agent-docs-consolidation` (based on
 `feature/async-top-to-bottom`) by reading the cited file at the cited line — not by
@@ -55,7 +55,7 @@ rule's deadlock scenario cannot occur there).
 **Q3 — Traced call chains.** All five requested chains (in-memory provider stack,
 `StateProvider` gate/reentrancy, `AddQueueProcessor`, EF Core layer, `FileDataProvider`,
 receiver notification ordering) were traced hop-by-hop with code excerpts; see files
-2 and 3. The `agent-docs/01-lore/02-async-migration/0020-progress.md` lore doc's open items
+2 and 3. The `agent-docs/01-lore/02-async-migration/0020-async-migration-progress.md` lore doc's open items
 (sync hooks, no soft-delete query filter, inconsistent `ExecuteQueryAsync` abstraction,
 analyzers not configured, thin test coverage) were each independently re-verified against
 current source: all are now closed, matching that doc's own "Status: superseded" banner.

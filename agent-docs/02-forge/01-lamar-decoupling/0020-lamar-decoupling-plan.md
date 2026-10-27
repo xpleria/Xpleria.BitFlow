@@ -3,7 +3,7 @@
 > Verified against source on 2026-10-26 by re-running
 > `grep -rln "Lamar\|IContainer" --include=*.cs src/ | grep -v /obj/` and reading every
 > hit (and the surrounding class) directly — not copied from
-> `0010-playbook.md`'s own prose. See `0030-progress.md`'s "known risks" and
+> `0010-lamar-decoupling-playbook.md`'s own prose. See `0030-lamar-decoupling-progress.md`'s "known risks" and
 > "discrepancies" sections for where this plan corrects the playbook.
 >
 > The playbook's banner claim of **11 production files under `src/`** is confirmed

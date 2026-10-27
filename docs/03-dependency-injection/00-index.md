@@ -8,7 +8,7 @@ table for how this folder's status should be kept current.
 - How the library resolves its own collaborators **today**: `Lamar.IContainer`,
   `container.GetInstance<T>()` / `container.GetAllInstances<T>()`.
 - Which classes hold the container directly (the three "root points" — see
-  `agent-docs/02-forge/01-lamar-decoupling/0010-playbook.md` §0) versus which only
+  `agent-docs/02-forge/01-lamar-decoupling/0010-lamar-decoupling-playbook.md` §0) versus which only
   pass it through to a base constructor.
 - Explicitly **not** a design proposal — the target `IServiceProvider`-based design
   belongs to `agent-docs/02-forge/01-lamar-decoupling/`, which is in-flight, not-yet-done work.

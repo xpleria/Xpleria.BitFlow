@@ -5,7 +5,7 @@ not maintained for status and should not be cited for current state.
 
 ## Files (reading order)
 
-1. `0010-overview.md` — the original 9-point overhaul list (former root `overhaul.md`),
+1. `0010-project-overhaul-overview.md` — the original 9-point overhaul list (former root `overhaul.md`),
    with a banner mapping each point to the dedicated topic that superseded it (or
    noting it was never picked up).
 

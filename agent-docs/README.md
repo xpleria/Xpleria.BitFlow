@@ -15,16 +15,18 @@ Three numbered top-level folders, in reading order:
 | 02 | `02-forge/` | Current affairs — work actively in progress. Always topic subfolders (`xx-topic-slug/`), one per workstream, each holding a numbered `playbook`/`plan`/`progress` file set. |
 | 03 | `03-horizon/` | Future work — not yet started, not yet staged into `02-forge/`. Always topic subfolders; a topic promotes to `02-forge/` once someone commits to planning it. |
 
-All doc files are **lowercase-hyphen-case** (e.g. `0010-playbook.md`, not
-`PLAYBOOK.md`), except this file and `AGENTS.md` themselves, which keep their
-conventional uppercase names.
+All doc files are **lowercase-hyphen-case with a topic slug** (e.g.
+`0010-lamar-decoupling-playbook.md`, not `PLAYBOOK.md` and not the bare
+`0010-playbook.md` — the slug must name the topic even if it's also implied by the
+folder), except this file and `AGENTS.md` themselves, which keep their conventional
+uppercase names.
 
 ## Status as of 2026-10-27 (verified against source, not assumed from the docs)
 
 | Topic | Location | State |
 | --- | --- | --- |
-| Original overhaul brainstorm | `01-lore/01-project-overhaul/0010-overview.md` | ✅ Superseded — the 9-point list that spawned every other topic below. Read it for provenance, not status. |
-| Async-top-to-bottom migration | `01-lore/02-async-migration/0010-playbook.md` + `0020-progress.md` | ✅ Done — shipped as CHANGELOG `[0.2.0]`. Hooks are `*Async`, `HasQueryFilter` soft-delete filter exists, analyzers (`CA2007`/`CA1849`/`VSTHRD003`/`103`/`110`) enabled in `build/common.props` **and now correctly described in `CHANGELOG.md`** (fixed 2026-10-27 — it previously named non-existent `VSTHRD2001`/`VSTHRD2002` rule IDs), SQLite integration test exists. Full current-state documentation lives in `docs/02-async-implementation/`. |
+| Original overhaul brainstorm | `01-lore/01-project-overhaul/0010-project-overhaul-overview.md` | ✅ Superseded — the 9-point list that spawned every other topic below. Read it for provenance, not status. |
+| Async-top-to-bottom migration | `01-lore/02-async-migration/0010-async-migration-playbook.md` + `0020-async-migration-progress.md` | ✅ Done — shipped as CHANGELOG `[0.2.0]`. Hooks are `*Async`, `HasQueryFilter` soft-delete filter exists, analyzers (`CA2007`/`CA1849`/`VSTHRD003`/`103`/`110`) enabled in `build/common.props` **and now correctly described in `CHANGELOG.md`** (fixed 2026-10-27 — it previously named non-existent `VSTHRD2001`/`VSTHRD2002` rule IDs), SQLite integration test exists. Full current-state documentation lives in `docs/02-async-implementation/`. |
 | Lamar → `IServiceProvider` decoupling | `02-forge/01-lamar-decoupling/` | ❌ **Not done.** `grep -rln "Lamar\|IContainer" src/` still hits 11 production files (`ReadOnlyDataProvider`4.cs`, `StateProvider`1.cs`, `ReadOnlyStateProvider`1.cs`, `AddQueueProcessor`4.cs`, `EntityTable`3.cs`, `DbProvider`6.cs`, and 5 pass-through provider files). |
 | Overload-explosion → options objects | `02-forge/02-overload-options-refactor/` | ⚠️ **Partially done.** `GetAll`/`GetMultiple` collapse is done. `ExecuteQueryAsync`/`WhereAsync` (4+2 overloads) and the `includeRelatedEntities` bool threading are still present — not collapsed. |
 | Future-work backlog | `03-horizon/` | Empty — no topics staged yet. |

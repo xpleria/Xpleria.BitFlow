@@ -13,7 +13,7 @@ table for how this folder's status should be kept current.
   `Xpleria.BitFlow` and `Xpleria.BitFlow.EFCore`).
 - The role of the Roslyn source generator: which classes are hand-written
   (highest-arity per family) and which are generated wrappers — see
-  `agent-docs/02-forge/01-lamar-decoupling/0020-plan.md`'s header for the verified finding this topic
+  `agent-docs/02-forge/01-lamar-decoupling/0020-lamar-decoupling-plan.md`'s header for the verified finding this topic
   should absorb and supersede once written.
 
 ## Read order

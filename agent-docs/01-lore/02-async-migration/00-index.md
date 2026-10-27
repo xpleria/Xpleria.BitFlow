@@ -7,9 +7,9 @@ implementation lives in `docs/02-async-implementation/`, not here.
 
 ## Files (reading order)
 
-1. `0010-playbook.md` — the original design playbook (former root
+1. `0010-async-migration-playbook.md` — the original design playbook (former root
    `ASYNC_MIGRATION_PLAYBOOK.md`). Kept verbatim below its status banner.
-2. `0020-progress.md` — the audit that verified the playbook against source (former
+2. `0020-async-migration-progress.md` — the audit that verified the playbook against source (former
    root `ASYNC_MIGRATION_PENDING_WORK.md`), with a **Progress update** section
    appended 2026-10-27 closing out every gap the original audit found (one by design,
    one tracked in `02-forge/02-overload-options-refactor/`).
