@@ -40,25 +40,52 @@ public class MemoryDataProvider<TKey, TDataType, TReceiver, TDataStore, TStatePr
     where TStateProvider : IStateProvider<TDataType>
 {
     /// <inheritdoc/>
-    public override TKey Add(TDataType dataObject) => this.StateProvider.ExecuteThreadSafe(() => this.AddInternal(dataObject));
+    public override async Task<TKey> AddAsync(TDataType dataObject, CancellationToken cancellationToken = default) => await this.StateProvider.ExecuteThreadSafeAsync(
+        async () =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return await this.AddInternalAsync(dataObject, cancellationToken).ConfigureAwait(false);
+        },
+        cancellationToken).ConfigureAwait(false);
 
     /// <inheritdoc/>
-    public virtual bool Delete(TKey id) => this.StateProvider.ExecuteThreadSafe(() => this.DeleteInternal(id));
+    public virtual async Task<bool> DeleteAsync(TKey id, CancellationToken cancellationToken = default) => await this.StateProvider.ExecuteThreadSafeAsync(
+        async () =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return await this.DeleteInternalAsync(id, cancellationToken).ConfigureAwait(false);
+        },
+        cancellationToken).ConfigureAwait(false);
 
     /// <inheritdoc/>
-    public virtual TDataType? GetOne(TKey id) => this.StateProvider.ExecuteThreadSafe(() => this.DataStore.TryGetValue(id, out var data) ? data : default);
+    public virtual async Task<TDataType?> GetOneAsync(TKey id, CancellationToken cancellationToken = default) => await this.StateProvider.ExecuteThreadSafeAsync(
+        async () =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return this.DataStore.TryGetValue(id, out var data) ? data : default;
+        },
+        cancellationToken).ConfigureAwait(false);
 
     /// <inheritdoc/>
-    public virtual bool Update(TDataType dataObject) => this.StateProvider.ExecuteThreadSafe(() => this.UpdateInternal(dataObject));
+    public virtual async Task<bool> UpdateAsync(TDataType dataObject, CancellationToken cancellationToken = default) => await this.StateProvider.ExecuteThreadSafeAsync(
+        async () =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            return await this.UpdateInternalAsync(dataObject, cancellationToken).ConfigureAwait(false);
+        },
+        cancellationToken).ConfigureAwait(false);
 
     /// <summary>
-    /// Deletes the data entry from the database corresponding to the given ID. This method does not use <see cref="StateProvider.ExecuteThreadSafe(Action)"/>
-    /// and hence can be wrapped in it, when called from a public method. Caution: Do not call a public method when overriding
+    /// Deletes the data entry from the store corresponding to the given ID. This method does not use
+    /// <see cref="StateProvider.ExecuteThreadSafeAsync(Func{Task}, CancellationToken)"/> and hence can be wrapped in it,
+    /// when called from a public method. Caution: Do not call a public method when overriding
     /// this method, as it will cause a deadlock.
     /// </summary>
     /// <param name="id">The ID of the data entry that is to be deleted.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>Returns true if the operation was successful, false otherwise.</returns>
-    protected virtual bool DeleteInternal(TKey id)
+    protected virtual async Task<bool> DeleteInternalAsync(TKey id, CancellationToken cancellationToken)
     {
         if (!this.DataStore.TryGetValue(id, out var value))
         {
@@ -68,24 +95,29 @@ public class MemoryDataProvider<TKey, TDataType, TReceiver, TDataStore, TStatePr
 
         var deletedObject = value;
         this.DataStore.Remove(id);
-        this.StateProvider.Deleted(deletedObject);
+        await this.StateProvider.DeletedAsync(deletedObject, cancellationToken).ConfigureAwait(false);
+
+        // Receiver notification is deliberately sequential: AddQueueProcessor relies on
+        // notification order being preserved. Do not switch to Task.WhenAll.
         foreach (var receiver in this.Receivers)
         {
-            receiver.Deleted(deletedObject);
+            await receiver.DeletedAsync(deletedObject, cancellationToken).ConfigureAwait(false);
         }
 
         return true;
     }
 
     /// <summary>
-    /// Updates the given data in the database corresponding to the entry given
-    /// by the ID in the data object. This method does not use <see cref="StateProvider.ExecuteThreadSafe(Action)"/>
-    /// and hence can be wrapped in it, when called from a public method. Caution: Do not call a public method when overriding
+    /// Updates the given data in the store corresponding to the entry given
+    /// by the ID in the data object. This method does not use
+    /// <see cref="StateProvider.ExecuteThreadSafeAsync(Func{Task}, CancellationToken)"/> and hence can be wrapped in it,
+    /// when called from a public method. Caution: Do not call a public method when overriding
     /// this method, as it will cause a deadlock.
     /// </summary>
     /// <param name="dataObject">The data that is to be updated.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>Returns true if the operation was successful, false otherwise.</returns>
-    protected virtual bool UpdateInternal(TDataType dataObject)
+    protected virtual async Task<bool> UpdateInternalAsync(TDataType dataObject, CancellationToken cancellationToken)
     {
         if (!this.DataStore.ContainsKey(dataObject.Id))
         {
@@ -94,10 +126,13 @@ public class MemoryDataProvider<TKey, TDataType, TReceiver, TDataStore, TStatePr
         }
 
         this.DataStore[dataObject.Id] = dataObject;
-        this.StateProvider.Updated(dataObject);
+        await this.StateProvider.UpdatedAsync(dataObject, cancellationToken).ConfigureAwait(false);
+
+        // Receiver notification is deliberately sequential: AddQueueProcessor relies on
+        // notification order being preserved. Do not switch to Task.WhenAll.
         foreach (var receiver in this.Receivers)
         {
-            receiver.Updated(dataObject);
+            await receiver.UpdatedAsync(dataObject, cancellationToken).ConfigureAwait(false);
         }
 
         return true;

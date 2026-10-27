@@ -6,6 +6,8 @@
 
 namespace Xpleria.BitFlow.SourceGeneration;
 
+using System;
+
 /// <summary>
 /// This attribute is used to specify the configuration for generating generic arity.
 /// </summary>

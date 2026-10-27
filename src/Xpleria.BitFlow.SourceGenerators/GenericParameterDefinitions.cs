@@ -7,7 +7,10 @@
 namespace Xpleria.BitFlow.SourceGenerators;
 
 using Microsoft.CodeAnalysis;
+using System;
+using System.Collections.Generic;
 using System.Collections.Immutable;
+using System.Linq;
 
 /// <summary>
 /// Defines the generic parameters understood by the BitFlow generic
@@ -143,3 +146,4 @@ internal static class GenericParameterDefinitions
         };
     }
 }
+

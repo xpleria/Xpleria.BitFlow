@@ -35,15 +35,17 @@ public interface IAddQueueProcessor<TDataType>
     /// Enqueues an item to be added.
     /// </summary>
     /// <param name="model">The data to be added.</param>
+    /// <exception cref="System.InvalidOperationException">Thrown when the queue has been flushed.</exception>
     void EnqueueAdd(TDataType model);
 
     /// <summary>
-    /// Flushes the add queue.
+    /// Flushes the add queue and completes it. No further items can be enqueued afterwards.
     /// </summary>
     void Flush();
 
     /// <summary>
-    /// Sets the cancellation token.
+    /// Sets the cancellation token. Cancelling it promptly aborts any pending read, grace delay or batch
+    /// write.
     /// </summary>
     /// <param name="cancellationToken">The cancellation token.</param>
     void SetCancellationToken(CancellationToken cancellationToken);

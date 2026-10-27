@@ -6,6 +6,9 @@
 
 namespace Xpleria.BitFlow.Providers;
 
+using System.Threading;
+using System.Threading.Tasks;
+
 /// <summary>
 /// A generic interface for all data providers.
 /// </summary>
@@ -14,24 +17,26 @@ namespace Xpleria.BitFlow.Providers;
 public interface IDataProvider<TKey, TDataType> : IReadOnlyDataProvider<TKey, TDataType>
 {
     /// <summary>
-    /// Deletes the data entry from the database corresponding to the given ID.
+    /// Deletes the data entry asynchronously.
     /// </summary>
     /// <param name="id">The ID of the data entry that is to be deleted.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>Returns true if the operation was successful, false otherwise.</returns>
-    bool Delete(TKey id);
+    Task<bool> DeleteAsync(TKey id, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Gets the data entry corresponding to the given ID.
+    /// Gets the data entry asynchronously.
     /// </summary>
     /// <param name="id">The ID of the data entry that is to be fetched.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>Returns the data corresponding to the given ID, null if not found.</returns>
-    TDataType? GetOne(TKey id);
+    Task<TDataType?> GetOneAsync(TKey id, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Updates the given data in the database corresponding to the entry given
-    /// by the ID in the data object.
+    /// Updates the given data asynchronously.
     /// </summary>
     /// <param name="dataObject">The data that is to be updated.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>Returns true if the operation was successful, false otherwise.</returns>
-    bool Update(TDataType dataObject);
+    Task<bool> UpdateAsync(TDataType dataObject, CancellationToken cancellationToken = default);
 }

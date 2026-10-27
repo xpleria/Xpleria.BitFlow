@@ -1,4 +1,4 @@
-﻿// -------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------
 // <copyright file="IEntityTable`2.cs" company="Xpleria.com">
 //   Copyright (c) 2024 Xpleria.com. All rights reserved.
 // </copyright>
@@ -6,210 +6,67 @@
 
 namespace Xpleria.BitFlow.EFCore;
 
-using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using Xpleria.BitFlow.EFCore.Config;
 
-/// <summary>
-/// An interface for a table of an entity of the given type.
-/// </summary>
-/// <typeparam name="TKey">The type of key used by the entity.</typeparam>
-/// <typeparam name="TEntity">The type of the entity.</typeparam>
+/// <summary>Provides asynchronous access to an entity table.</summary>
+/// <typeparam name="TKey">The entity key type.</typeparam>
+/// <typeparam name="TEntity">The entity type.</typeparam>
 public interface IEntityTable<TKey, TEntity>
 {
-    /// <summary>
-    /// Gets the config for the table.
-    /// </summary>
+    /// <summary>Gets the configuration for this table.</summary>
     ITableConfig TableConfig { get; }
 
-    /// <summary>
-    /// Adds an entity to the database.
-    /// </summary>
-    /// <param name="entity">The entity object to be added.</param>
-    /// <returns>The entity table for method chaining.</returns>
-    IEntityTable<TKey, TEntity> Add(TEntity entity);
+    /// <summary>Adds an entity to the change tracker.</summary>
+    /// <param name="entity">The entity to add.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>A task that completes after tracking the entity.</returns>
+    Task AddAsync(TEntity entity, CancellationToken cancellationToken = default);
 
-    /// <summary>
-    /// Adds a list of entities to the database.
-    /// </summary>
-    /// <param name="entities">The entity objects to be added.</param>
-    /// <returns>The entity table for method chaining.</returns>
-    IEntityTable<TKey, TEntity> AddRange(IEnumerable<TEntity> entities);
+    /// <summary>Adds entities to the change tracker.</summary>
+    /// <param name="entities">The entities to add.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>A task that completes after tracking the entities.</returns>
+    Task AddRangeAsync(IEnumerable<TEntity> entities, CancellationToken cancellationToken = default);
 
-    /// <summary>
-    /// Deletes an entity from the database corresponding to the given ID.
-    /// </summary>
-    /// <param name="id">The ID of the entity to be deleted from the database.</param>
-    /// <param name="softDelete">Whether to only soft delete the entity or remove it from the database entirely.</param>
-    /// <returns>The entity table for method chaining.</returns>
-    IEntityTable<TKey, TEntity> Delete(TKey id, bool softDelete);
+    /// <summary>Deletes an entity, either softly or permanently.</summary>
+    /// <param name="id">The entity key.</param>
+    /// <param name="softDelete">Whether to mark the entity as deleted instead of removing it.</param>
+    /// <param name="includeRelatedEntities">Whether related entities should be included in the query.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>A task that completes after applying the deletion.</returns>
+    Task DeleteAsync(TKey id, bool softDelete = true, bool includeRelatedEntities = false, CancellationToken cancellationToken = default);
 
-    /// <summary>
-    /// Deletes an entity from the database corresponding to the given ID.
-    /// </summary>
-    /// <param name="id">The ID of the entity to be deleted from the database.</param>
-    /// <param name="softDelete">Whether to only soft delete the entity or remove it from the database entirely.</param>
-    /// <param name="excludeRelatedEntities">Whether to exclude related entities.</param>
-    /// <returns>The entity table for method chaining.</returns>
-    IEntityTable<TKey, TEntity> Delete(TKey id, bool softDelete, bool excludeRelatedEntities);
+    /// <summary>Composes a query without executing it.</summary>
+    /// <param name="includeRelatedEntities">Whether related entities should be included.</param>
+    /// <returns>The composed query.</returns>
+    IQueryable<TEntity> AsQueryable(bool includeRelatedEntities = false);
 
-    /// <summary>
-    /// Returns the DB Set of the table as queryable.
-    /// </summary>
-    /// <returns>The DB Set of the table as queryable.</returns>
-    IQueryable<TEntity> AsQueryable();
+    /// <summary>Gets one entity by its key.</summary>
+    /// <param name="id">The entity key.</param>
+    /// <param name="includeRelatedEntities">Whether related entities should be included.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The entity, or <see langword="null"/> when it is not found.</returns>
+    Task<TEntity?> GetOneAsync(TKey id, bool includeRelatedEntities = false, CancellationToken cancellationToken = default);
 
-    /// <summary>
-    /// Returns the DB Set of the table as queryable.
-    /// </summary>
-    /// <param name="excludeRelatedEntities">Whether to exclude related entities.</param>
-    /// <returns>The DB Set of the table as queryable.</returns>
-    IQueryable<TEntity> AsQueryable(bool excludeRelatedEntities);
+    /// <summary>Streams entities matching the supplied query options.</summary>
+    /// <param name="options">The query options.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>An asynchronous sequence of matching entities.</returns>
+    IAsyncEnumerable<TEntity> GetAllAsync(QueryOptions<TEntity>? options = null, CancellationToken cancellationToken = default);
 
-    /// <summary>
-    /// Gets the data entry corresponding to the given ID.
-    /// </summary>
-    /// <param name="id">The ID of the data entry that is to be fetched.</param>
-    /// <returns>Returns the data corresponding to the given ID, null if not found.</returns>
-    TEntity? GetOne(TKey id);
-
-    /// <summary>
-    /// Gets the data entry corresponding to the given ID.
-    /// </summary>
-    /// <param name="id">The ID of the data entry that is to be fetched.</param>
-    /// <param name="excludeRelatedEntities">Whether to exclude related entities.</param>
-    /// <returns>Returns the data corresponding to the given ID, null if not found.</returns>
-    TEntity? GetOne(TKey id, bool excludeRelatedEntities);
-
-    /// <summary>
-    /// Gets all the data entries that were last updated after the given timestamp.
-    /// </summary>
-    /// <param name="count">The maximum number of position reports to be fetched.</param>
-    /// <param name="lastUpdated">The minimum last updated date time value using which the entities should be fetched.</param>
-    /// <returns>Returns the list of data entries that were last updated after the given timestamp.</returns>
-    IEnumerable<TEntity> GetMultiple(int count, DateTime? lastUpdated);
-
-    /// <summary>
-    /// Gets all the data entries that were last updated after the given timestamp.
-    /// </summary>
-    /// <param name="count">The maximum number of position reports to be fetched.</param>
-    /// <param name="lastUpdated">The minimum last updated date time value using which the entities should be fetched.</param>
-    /// <param name="excludeRelatedEntities">Whether to exclude related entities.</param>
-    /// <returns>Returns the list of data entries that were last updated after the given timestamp.</returns>
-    IEnumerable<TEntity> GetMultiple(int count, DateTime? lastUpdated, bool excludeRelatedEntities);
-
-    /// <summary>
-    /// Gets all the data entries corresponding to the start and end timestamps.
-    /// </summary>
-    /// <param name="startTimestamp">The start timestamp.</param>
-    /// <param name="endTimestamp">The end timestamp.</param>
-    /// <returns>Returns the list of data entries corresponding to the start and end timestamps.</returns>
-    IEnumerable<TEntity> GetMultiple(DateTime? startTimestamp, DateTime? endTimestamp);
-
-    /// <summary>
-    /// Gets all the data entries corresponding to the start and end timestamps.
-    /// </summary>
-    /// <param name="startTimestamp">The start timestamp.</param>
-    /// <param name="endTimestamp">The end timestamp.</param>
-    /// <param name="excludeRelatedEntities">Whether to exclude related entities.</param>
-    /// <returns>Returns the list of data entries corresponding to the start and end timestamps.</returns>
-    IEnumerable<TEntity> GetMultiple(DateTime? startTimestamp, DateTime? endTimestamp, bool excludeRelatedEntities);
-
-    /// <summary>
-    /// Gets all the data entries filtered using the given predicate and
-    /// that were last updated after the given timestamp.
-    /// </summary>
-    /// <param name="count">The maximum number of position reports to be fetched.</param>
-    /// <param name="lastUpdated">The minimum last updated date time value using which the entities should be fetched.</param>
-    /// <param name="predicate">A function to test each element for a condition.</param>
-    /// <returns>Returns the list of data entries filtered using the given predicate and
-    /// that were last updated after the given timestamp.</returns>
-    IEnumerable<TEntity> GetMultiple(int count, DateTime? lastUpdated, Func<TEntity, bool> predicate);
-
-    /// <summary>
-    /// Gets all the data entries filtered using the given predicate and
-    /// that were last updated after the given timestamp.
-    /// </summary>
-    /// <param name="count">The maximum number of position reports to be fetched.</param>
-    /// <param name="lastUpdated">The minimum last updated date time value using which the entities should be fetched.</param>
-    /// <param name="predicate">A function to test each element for a condition.</param>
-    /// <param name="excludeRelatedEntities">Whether to exclude related entities.</param>
-    /// <returns>Returns the list of data entries filtered using the given predicate and
-    /// that were last updated after the given timestamp.</returns>
-    IEnumerable<TEntity> GetMultiple(int count, DateTime? lastUpdated, Func<TEntity, bool> predicate, bool excludeRelatedEntities);
-
-    /// <summary>
-    /// Gets all the data entries filtered using the given predicate and
-    /// that were last updated after the given timestamp.
-    /// </summary>
-    /// <param name="count">The maximum number of position reports to be fetched.</param>
-    /// <param name="lastUpdated">The minimum last updated date time value using which the entities should be fetched.</param>
-    /// <param name="predicate">A function to test each element for a condition.</param>
-    /// <param name="orderBy">A function used to order the results.</param>
-    /// <returns>Returns the list of data entries filtered using the given predicate and
-    /// that were last updated after the given timestamp.</returns>
-    IEnumerable<TEntity> GetMultiple(int count, DateTime? lastUpdated, Func<TEntity, bool> predicate, Func<IQueryable<TEntity>, IOrderedQueryable<TEntity>> orderBy);
-
-    /// <summary>
-    /// Gets all the data entries filtered using the given predicate and
-    /// that were last updated after the given timestamp.
-    /// </summary>
-    /// <param name="count">The maximum number of position reports to be fetched.</param>
-    /// <param name="lastUpdated">The minimum last updated date time value using which the entities should be fetched.</param>
-    /// <param name="predicate">A function to test each element for a condition.</param>
-    /// <param name="orderBy">A function used to order the results.</param>
-    /// <param name="excludeRelatedEntities">Whether to exclude related entities.</param>
-    /// <returns>Returns the list of data entries filtered using the given predicate and
-    /// that were last updated after the given timestamp.</returns>
-    IEnumerable<TEntity> GetMultiple(int count, DateTime? lastUpdated, Func<TEntity, bool> predicate, Func<IQueryable<TEntity>, IOrderedQueryable<TEntity>> orderBy, bool excludeRelatedEntities);
-
-    /// <summary>
-    /// Gets all the data entries from the table.
-    /// </summary>
-    /// <returns>Returns the list of data entries.</returns>
-    IEnumerable<TEntity> GetAll();
-
-    /// <summary>
-    /// Gets all the data entries from the tables.
-    /// </summary>
-    /// <param name="excludeRelatedEntities">Whether to exclude related entities.</param>
-    /// <returns>Returns the list of data entries.</returns>
-    IEnumerable<TEntity> GetAll(bool excludeRelatedEntities);
-
-    /// <summary>
-    /// Gets all the data entries filtered using the given predicate.
-    /// </summary>
-    /// <param name="predicate">A function to test each element for a condition.</param>
-    /// <returns>Returns the list of data entries filtered using the given predicate.</returns>
-    IEnumerable<TEntity> GetAll(Func<TEntity, bool> predicate);
-
-    /// <summary>
-    /// Gets all the data entries filtered using the given predicate.
-    /// </summary>
-    /// <param name="predicate">A function to test each element for a condition.</param>
-    /// <param name="excludeRelatedEntities">Whether to exclude related entities.</param>
-    /// <returns>Returns the list of data entries filtered using the given predicate.</returns>
-    IEnumerable<TEntity> GetAll(Func<TEntity, bool> predicate, bool excludeRelatedEntities);
-
-    /// <summary>
-    /// Saves the changes to the database.
-    /// </summary>
+    /// <summary>Saves pending changes.</summary>
+    /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The number of affected rows.</returns>
-    int SaveChanges();
+    Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 
-    /// <summary>
-    /// Updates the given entity in the database.
-    /// </summary>
-    /// <param name="dataObject">The data that is to be updated.</param>
-    /// <returns>The entity table for method chaining.</returns>
-    IEntityTable<TKey, TEntity> Update(TEntity dataObject);
-
-    /// <summary>
-    /// Updates the given entity in the database.
-    /// </summary>
-    /// <param name="dataObject">The data that is to be updated.</param>
-    /// <param name="excludeRelatedEntities">Whether to exclude related entities.</param>
-    /// <returns>The entity table for method chaining.</returns>
-    IEntityTable<TKey, TEntity> Update(TEntity dataObject, bool excludeRelatedEntities);
+    /// <summary>Updates an entity in the change tracker.</summary>
+    /// <param name="entity">The entity containing the update.</param>
+    /// <param name="includeRelatedEntities">Whether related entities should be included.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>A task that completes after applying the update.</returns>
+    Task UpdateAsync(TEntity entity, bool includeRelatedEntities = false, CancellationToken cancellationToken = default);
 }

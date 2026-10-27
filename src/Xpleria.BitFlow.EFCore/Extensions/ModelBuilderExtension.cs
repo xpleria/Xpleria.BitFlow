@@ -1,4 +1,4 @@
-﻿// -------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------
 // <copyright file="ModelBuilderExtension.cs" company="Xpleria.com">
 //   Copyright (c) 2024 Xpleria.com. All rights reserved.
 // </copyright>
@@ -8,6 +8,7 @@ namespace Xpleria.BitFlow.EFCore;
 
 using System;
 using System.Linq;
+using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
@@ -62,4 +63,31 @@ public static class ModelBuilderExtension
             property.SetProviderClrType(typeof(string));
         }
     }
+
+    /// <summary>
+    /// Applies a global query filter for soft delete to all entities implementing <see cref="IEntity"/>.
+    /// This filters out deleted entities (where IsDeleted == true) from all queries automatically.
+    /// </summary>
+    /// <param name="modelBuilder">The builder being used to construct the model for this context.</param>
+    public static void ApplySoftDeleteQueryFilter(this ModelBuilder modelBuilder)
+    {
+        if (modelBuilder is null)
+        {
+            return;
+        }
+
+        var entityTypes = modelBuilder.Model.GetEntityTypes()
+            .Where(t => typeof(IEntity).IsAssignableFrom(t.ClrType));
+
+        foreach (var entityType in entityTypes)
+        {
+            var parameter = Expression.Parameter(entityType.ClrType, "e");
+            var property = Expression.Property(parameter, nameof(IEntity.IsDeleted));
+            var body = Expression.Not(property);
+            var lambda = Expression.Lambda(body, parameter);
+
+            modelBuilder.Entity(entityType.ClrType).HasQueryFilter(lambda);
+        }
+    }
 }
+

@@ -9,6 +9,8 @@ namespace Xpleria.BitFlow.StateProviders;
 using Lamar;
 using Microsoft.Extensions.Logging;
 using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
 
 /// <summary>
 /// The base class for a state provider.
@@ -33,17 +35,11 @@ public class ReadOnlyStateProvider<TDataType>(IContainer container, ILogger<Read
     protected ILogger Logger { get; } = logger;
 
     /// <inheritdoc/>
-    public virtual void Added(TDataType dataObject)
-    {
-    }
+    public virtual Task AddedAsync(TDataType dataObject, CancellationToken cancellationToken = default) => Task.CompletedTask;
 
     /// <inheritdoc/>
-    public virtual void AddedRange(IList<TDataType> dataObjects)
-    {
-    }
+    public virtual Task AddedRangeAsync(IList<TDataType> dataObjects, CancellationToken cancellationToken = default) => Task.CompletedTask;
 
     /// <inheritdoc/>
-    public virtual void InitialList(IList<TDataType> dataObjects)
-    {
-    }
+    public virtual Task InitialListAsync(IList<TDataType> dataObjects, CancellationToken cancellationToken = default) => Task.CompletedTask;
 }

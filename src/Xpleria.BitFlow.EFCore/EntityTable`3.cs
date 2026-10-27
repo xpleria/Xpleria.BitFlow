@@ -1,4 +1,4 @@
-﻿// -------------------------------------------------------------------------------
+// -------------------------------------------------------------------------------
 // <copyright file="EntityTable`3.cs" company="Xpleria.com">
 //   Copyright (c) 2024 Xpleria.com. All rights reserved.
 // </copyright>
@@ -9,23 +9,18 @@ namespace Xpleria.BitFlow.EFCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
+using System.Threading;
+using System.Threading.Tasks;
 using Lamar;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Xpleria.BitFlow.EFCore.Config;
 
-/// <summary>
-/// An abstract class for an entity table.
-/// </summary>
-/// <typeparam name="TKey">The type of key used by the entity.</typeparam>
-/// <typeparam name="TEntity">The type of the entity of the table.</typeparam>
-/// <typeparam name="TDbContext">The concrete type of the database context.</typeparam>
-/// <remarks>
-/// Initializes a new instance of the <see cref="EntityTable{TKey, TEntity, TDbContext}"/> class.
-/// </remarks>
-/// <param name="container">The IoC Container.</param>
-/// <param name="logger">The logging service.</param>
-/// <param name="tableConfig">The config for the table.</param>
+/// <summary>An asynchronous table abstraction over an EF Core entity set.</summary>
+/// <typeparam name="TKey">The entity key type.</typeparam>
+/// <typeparam name="TEntity">The entity type.</typeparam>
+/// <typeparam name="TDbContext">The EF Core context type.</typeparam>
 public abstract class EntityTable<TKey, TEntity, TDbContext>(IContainer container, ILogger logger, ITableConfig tableConfig)
     : IEntityTable<TKey, TEntity>
     where TKey : notnull
@@ -35,67 +30,43 @@ public abstract class EntityTable<TKey, TEntity, TDbContext>(IContainer containe
     /// <inheritdoc/>
     public ITableConfig TableConfig { get; } = tableConfig;
 
-    /// <summary>
-    /// Gets the IoC Container.
-    /// </summary>
+    /// <summary>Gets the IoC container.</summary>
     protected IContainer Container { get; } = container;
 
-    /// <summary>
-    /// Gets the logging service.
-    /// </summary>
+    /// <summary>Gets the logger.</summary>
     protected ILogger Logger { get; } = logger;
 
     /// <inheritdoc/>
-    public virtual IEntityTable<TKey, TEntity> Add(TEntity entity)
+    public virtual async Task AddAsync(TEntity entity, CancellationToken cancellationToken = default)
     {
-        var context = this.GetDbContext();
-
-        if (entity != null && this.AddHook(entity))
+        cancellationToken.ThrowIfCancellationRequested();
+        if (entity is not null && await this.AddHookAsync(entity, cancellationToken).ConfigureAwait(false))
         {
-            context.Add(entity);
+            this.GetDbContext().Add(entity);
         }
-
-        return this;
     }
 
     /// <inheritdoc/>
-    public virtual IEntityTable<TKey, TEntity> AddRange(IEnumerable<TEntity> entities)
+    public virtual async Task AddRangeAsync(IEnumerable<TEntity> entities, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(entities);
-
-        var context = this.GetDbContext();
-
-        var checkedEntites = this.AddRangeHook(entities);
-
-        if (checkedEntites.Any())
+        cancellationToken.ThrowIfCancellationRequested();
+        var checkedEntities = (await this.AddRangeHookAsync(entities, cancellationToken).ConfigureAwait(false)).ToList();
+        if (checkedEntities.Count > 0)
         {
-            context.AddRange(checkedEntites);
+            this.GetDbContext().AddRange(checkedEntities);
         }
-
-        return this;
     }
 
     /// <inheritdoc/>
-    public virtual IQueryable<TEntity> AsQueryable()
+    public virtual IQueryable<TEntity> AsQueryable(bool includeRelatedEntities = false)
     {
-        var context = this.GetDbContext();
-        return context.Set<TEntity>().AsQueryable();
+        var dbSet = this.GetDbContext().Set<TEntity>();
+        return includeRelatedEntities ? this.Include(dbSet) : dbSet;
     }
 
     /// <inheritdoc/>
-    public virtual IQueryable<TEntity> AsQueryable(bool excludeRelatedEntities = false)
-    {
-        var dbset = this.GetDbContext().Set<TEntity>();
-        return (excludeRelatedEntities ? dbset : this.Include(dbset)).AsQueryable();
-    }
-
-    /// <inheritdoc/>
-    /// <exception cref="InvalidOperationException">Delete operation is not allowed.</exception>
-    public virtual IEntityTable<TKey, TEntity> Delete(TKey id, bool softDelete = true) => this.Delete(id, softDelete, false);
-
-    /// <inheritdoc/>
-    /// <exception cref="InvalidOperationException">Delete operation is not allowed.</exception>
-    public virtual IEntityTable<TKey, TEntity> Delete(TKey id, bool softDelete = true, bool excludeRelatedEntities = false)
+    public virtual async Task DeleteAsync(TKey id, bool softDelete = true, bool includeRelatedEntities = false, CancellationToken cancellationToken = default)
     {
         if (!this.TableConfig.DeleteAllowed)
         {
@@ -103,13 +74,14 @@ public abstract class EntityTable<TKey, TEntity, TDbContext>(IContainer containe
         }
 
         var context = this.GetDbContext();
-
-        var dbSet = context.Set<TEntity>();
-        var entity = (excludeRelatedEntities ? dbSet : this.Include(dbSet)).SingleOrDefault(e => id.Equals(e.Id) == true);
-        if (entity is null || !this.DeleteHook(entity))
+        var entity = await context.Set<TEntity>()
+            .IgnoreQueryFilters()
+            .SingleOrDefaultAsync(e => id.Equals(e.Id), cancellationToken)
+            .ConfigureAwait(false);
+        if (entity is null || !await this.DeleteHookAsync(entity, softDelete, includeRelatedEntities, cancellationToken).ConfigureAwait(false))
         {
             this.Logger.LogError("The entity is either null or the delete hook returned false.");
-            return this;
+            return;
         }
 
         if (softDelete)
@@ -120,169 +92,73 @@ public abstract class EntityTable<TKey, TEntity, TDbContext>(IContainer containe
         {
             context.Set<TEntity>().Remove(entity);
         }
-
-        return this;
     }
 
     /// <inheritdoc/>
-    public virtual IEnumerable<TEntity> GetAll() => this.GetAll(null);
-
-    /// <inheritdoc/>
-    public virtual IEnumerable<TEntity> GetAll(bool excludeRelatedEntities = false) => this.GetAll(null, excludeRelatedEntities);
-
-    /// <inheritdoc/>
-    public virtual IEnumerable<TEntity> GetAll(Func<TEntity, bool>? predicate) => this.GetAll(predicate, false);
-
-    /// <inheritdoc/>
-    public virtual IEnumerable<TEntity> GetAll(Func<TEntity, bool>? predicate, bool excludeRelatedEntities = false)
+    public virtual async IAsyncEnumerable<TEntity> GetAllAsync(
+        QueryOptions<TEntity>? options = null,
+        [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
-        var context = this.GetDbContext();
-        var list = Enumerable.Empty<TEntity>();
-
-        if (context is null)
+        options ??= new QueryOptions<TEntity>();
+        IQueryable<TEntity> query = this.AsQueryable(options.IncludeRelatedEntities);
+        query = options.OrderBy?.Invoke(query) ?? query.OrderByDescending(entity => entity.LastUpdated);
+        if (options.LastUpdated is DateTime lastUpdated)
         {
-            return [];
+            query = query.Where(entity => entity.LastUpdated > lastUpdated.ToUniversalTime());
         }
 
-        var dbSet = context.Set<TEntity>();
-        try
+        if (options.Count > 0)
         {
-            list = (excludeRelatedEntities ? dbSet : this.Include(dbSet)).OrderByDescending(x => x.LastUpdated);
-            if (predicate is not null)
+            query = query.Take(options.Count);
+        }
+
+        await foreach (var entity in query.AsAsyncEnumerable().WithCancellation(cancellationToken).ConfigureAwait(false))
+        {
+            if (options.Predicate is null || options.Predicate(entity))
             {
-                list = list.Where(predicate);
+                yield return await this.GetHookAsync(entity, cancellationToken).ConfigureAwait(false);
             }
         }
-        catch (ArgumentNullException e)
-        {
-            this.Logger.LogError(e, "An exception occured when getting the list of entities from the database. {message}", e.Message);
-        }
-
-        return list.Select(e => this.GetHook(e)).Where(e => e != null);
     }
 
     /// <inheritdoc/>
-    public virtual IEnumerable<TEntity> GetMultiple(int count, DateTime? lastUpdated)
+    public virtual async Task<TEntity?> GetOneAsync(TKey id, bool includeRelatedEntities = false, CancellationToken cancellationToken = default)
     {
-        return this.GetMultiple(count, lastUpdated, null, (queryable) => queryable.OrderByDescending(e => e.LastUpdated));
-    }
-
-    /// <inheritdoc/>
-    public virtual IEnumerable<TEntity> GetMultiple(int count, DateTime? lastUpdated, bool excludeRelatedEntities = false)
-    {
-        return this.GetMultiple(count, lastUpdated, null, (queryable) => queryable.OrderByDescending(e => e.LastUpdated), excludeRelatedEntities);
-    }
-
-    /// <inheritdoc/>
-    public virtual IEnumerable<TEntity> GetMultiple(DateTime? startTimestamp, DateTime? endTimestamp)
-    {
-        return this.GetMultiple(0, endTimestamp, null, (queryable) => queryable.Where(e => e.LastUpdated < startTimestamp).OrderByDescending(e => e.LastUpdated));
-    }
-
-    /// <inheritdoc/>
-    public virtual IEnumerable<TEntity> GetMultiple(DateTime? startTimestamp, DateTime? endTimestamp, bool excludeRelatedEntities = false)
-    {
-        return this.GetMultiple(0, endTimestamp, null, (queryable) => queryable.Where(e => e.LastUpdated < startTimestamp).OrderByDescending(e => e.LastUpdated), excludeRelatedEntities);
-    }
-
-    /// <inheritdoc/>
-    public virtual IEnumerable<TEntity> GetMultiple(int count, DateTime? lastUpdated, Func<TEntity, bool>? predicate)
-    {
-        return this.GetMultiple(count, lastUpdated, predicate, (queryable) => queryable.OrderByDescending(e => e.LastUpdated));
-    }
-
-    /// <inheritdoc/>
-    public virtual IEnumerable<TEntity> GetMultiple(int count, DateTime? lastUpdated, Func<TEntity, bool>? predicate, bool excludeRelatedEntities = false)
-    {
-        return this.GetMultiple(count, lastUpdated, predicate, (queryable) => queryable.OrderByDescending(e => e.LastUpdated), excludeRelatedEntities);
-    }
-
-    /// <inheritdoc/>
-    public virtual IEnumerable<TEntity> GetMultiple(int count, DateTime? lastUpdated, Func<TEntity, bool>? predicate, Func<IQueryable<TEntity>, IOrderedQueryable<TEntity>> orderBy)
-    {
-        return this.GetMultiple(count, lastUpdated, predicate, (queryable) => queryable.OrderByDescending(e => e.LastUpdated), false);
-    }
-
-    /// <inheritdoc/>
-    public virtual IEnumerable<TEntity> GetMultiple(int count, DateTime? lastUpdated, Func<TEntity, bool>? predicate, Func<IQueryable<TEntity>, IOrderedQueryable<TEntity>> orderBy, bool excludeRelatedEntities = false)
-    {
-        var context = this.GetDbContext();
-        var list = Enumerable.Empty<TEntity>();
-
-        if (context is null)
-        {
-            return list;
-        }
-
-        orderBy ??= (queryable) => queryable.OrderByDescending(e => e.LastUpdated);
-
-        var dbSet = context.Set<TEntity>();
         try
         {
-            list = orderBy((excludeRelatedEntities ? dbSet : this.Include(dbSet)).Where(x => x.LastUpdated > (lastUpdated ?? DateTime.MinValue.ToUniversalTime())));
-            if (predicate is not null)
-            {
-                list = list.Where(predicate);
-            }
-
-            list = count > 0 ? list.Take(count) : list;
+            var entity = await this.AsQueryable(includeRelatedEntities)
+                .SingleOrDefaultAsync(entity => entity.Id.Equals(id), cancellationToken)
+                .ConfigureAwait(false);
+            return entity is null ? null : await this.GetHookAsync(entity, cancellationToken).ConfigureAwait(false);
         }
-        catch (ArgumentNullException e)
+        catch (ArgumentNullException exception)
         {
-            this.Logger.LogError(e, "An exception occured when getting the list of entities from the database. {message}", e.Message);
+            this.Logger.LogError(exception, "An exception occurred when getting the entity with id {id}.", id);
+            return null;
         }
-
-        return list.Select(e => this.GetHook(e)).Where(e => e != null);
     }
 
     /// <inheritdoc/>
-    public virtual TEntity? GetOne(TKey id) => this.GetOne(id, false);
-
-    /// <inheritdoc/>
-    public virtual TEntity? GetOne(TKey id, bool excludeRelatedEntities = false)
+    public virtual async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
-        var context = this.GetDbContext();
-
-        var entity = default(TEntity);
         try
         {
-            var dbSet = context.Set<TEntity>();
-            entity = (excludeRelatedEntities ? dbSet : this.Include(dbSet)).SingleOrDefault(x => x.Id.Equals(id));
+            return await this.GetDbContext().SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         }
-        catch (ArgumentNullException e)
+        catch (DbUpdateConcurrencyException exception)
         {
-            this.Logger.LogError(e, "An exception occured when getting the entity with id {id}.", id);
+            this.Logger.LogError(exception, "An exception occurred when saving the database context. {message}", exception.Message);
         }
-
-        return entity is null ? null : this.GetHook(entity);
-    }
-
-    /// <inheritdoc/>
-    public int SaveChanges()
-    {
-        var context = this.GetDbContext();
-
-        try
+        catch (DbUpdateException exception)
         {
-            return context.SaveChanges();
-        }
-        catch (DbUpdateConcurrencyException e)
-        {
-            this.Logger.LogError(e, "An exception occured when saving the database context. {message}", e.Message);
-        }
-        catch (DbUpdateException e)
-        {
-            this.Logger.LogError(e, "An exception occured when saving the database context. {message}", e.Message);
+            this.Logger.LogError(exception, "An exception occurred when saving the database context. {message}", exception.Message);
         }
 
         return 0;
     }
 
     /// <inheritdoc/>
-    public virtual IEntityTable<TKey, TEntity> Update(TEntity entity) => this.Update(entity, false);
-
-    /// <inheritdoc/>
-    public virtual IEntityTable<TKey, TEntity> Update(TEntity entity, bool excludeRelatedEntities = false)
+    public virtual async Task UpdateAsync(TEntity entity, bool includeRelatedEntities = false, CancellationToken cancellationToken = default)
     {
         if (!this.TableConfig.UpdateAllowed)
         {
@@ -292,79 +168,64 @@ public abstract class EntityTable<TKey, TEntity, TDbContext>(IContainer containe
         if (entity is null)
         {
             this.Logger.LogError("The entity to be updated is null.");
-            return this;
+            return;
         }
 
-        var context = this.GetDbContext();
-
-        var trackedEntity = this.GetOne(entity.Id, excludeRelatedEntities);
+        var trackedEntity = await this.GetOneAsync(entity.Id, includeRelatedEntities, cancellationToken).ConfigureAwait(false);
         if (trackedEntity is null)
         {
             this.Logger.LogError("The entity to be updated was not found in the database.");
-            return this;
+            return;
         }
 
-        if (!this.UpdateHook(trackedEntity, entity))
+        if (!await this.UpdateHookAsync(trackedEntity, entity, cancellationToken).ConfigureAwait(false))
         {
             this.Logger.LogError("The update hook returned false.");
-            return this;
+            return;
         }
 
-        context.Update(trackedEntity);
-
-        return this;
+        this.GetDbContext().Update(trackedEntity);
     }
 
-    /// <summary>
-    /// An empty add hook. Override to implement.
-    /// </summary>
-    /// <param name="entity">The entity object.</param>
-    /// <returns>Whether the operation may proceed.</returns>
-    protected virtual bool AddHook(TEntity entity) => true;
-
-    /// <summary>
-    /// Executes add hook for each entity in the list and returns a list
-    /// of entities for which the result was true. Override to change behavior.
-    /// </summary>
-    /// <param name="entityList">The list of entities.</param>
-    /// <returns>Whether the operation may proceed.</returns>
-    protected virtual IEnumerable<TEntity> AddRangeHook(IEnumerable<TEntity> entityList) => entityList.Where(e => this.AddHook(e));
-
-    /// <summary>
-    /// An empty add hook. Override to implement.
-    /// </summary>
-    /// <param name="entity">The entity object.</param>
-    /// <param name="softDelete">Whether to only soft delete the entity or remove it from the database entirely.</param>
-    /// <param name="excludeRelatedEntities">Whether to exclude related entities.</param>
-    /// <returns>Whether the operation may proceed.</returns>
-    protected virtual bool DeleteHook(TEntity entity, bool softDelete = true, bool excludeRelatedEntities = false) => true;
-
-    /// <summary>
-    /// Gets the context object for the database.
-    /// </summary>
-    /// <returns>The context object for the database.</returns>
-    protected virtual TDbContext GetDbContext() => this.Container.GetInstance<TDbContext>();
-
-    /// <summary>
-    /// An empty get hook. Override to implement.
-    /// </summary>
-    /// <param name="entity">The entity object.</param>
-    /// <returns>The entity object to be returned.</returns>
-    protected virtual TEntity GetHook(TEntity entity) => entity;
-
-    /// <summary>
-    /// Override this method to include related entities.
-    /// </summary>
-    /// <param name="dbSet">The DB Set of the entity.</param>
-    /// <returns>The <see cref="IQueryable{T}"/> object of the DB Set.</returns>
+    /// <summary>Filters a query before execution.</summary>
+    /// <param name="dbSet">The entity query to enrich.</param>
+    /// <returns>The enriched query.</returns>
     protected virtual IQueryable<TEntity> Include(IQueryable<TEntity> dbSet) => dbSet;
 
-    /// <summary>
-    /// An empty update hook. Override this method to update the tracked entity
-    /// from the data in the new entity.
-    /// </summary>
-    /// <param name="trackedEntity">Tracked Entity.</param>
-    /// <param name="newEntity">New Entity.</param>
-    /// <returns>Whether the operation may proceed.</returns>
-    protected virtual bool UpdateHook(TEntity trackedEntity, TEntity newEntity) => true;
+    /// <summary>Gets the context object for the database.</summary>
+    /// <returns>The database context.</returns>
+    protected virtual TDbContext GetDbContext() => this.Container.GetInstance<TDbContext>();
+
+    /// <summary>Called before adding an entity.</summary>
+    /// <param name="entity">The entity to add.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns><see langword="true"/> when the operation may proceed.</returns>
+    protected virtual Task<bool> AddHookAsync(TEntity entity, CancellationToken cancellationToken = default) => Task.FromResult(true);
+
+    /// <summary>Filters entities before adding them.</summary>
+    /// <param name="entityList">The candidate entities.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The entities permitted by the hook.</returns>
+    protected virtual Task<IEnumerable<TEntity>> AddRangeHookAsync(IEnumerable<TEntity> entityList, CancellationToken cancellationToken = default) => Task.FromResult(entityList.Where(e => true));
+
+    /// <summary>Called before deleting an entity.</summary>
+    /// <param name="entity">The entity to delete.</param>
+    /// <param name="softDelete">Whether the deletion is soft.</param>
+    /// <param name="includeRelatedEntities">Whether related entities are included.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns><see langword="true"/> when the operation may proceed.</returns>
+    protected virtual Task<bool> DeleteHookAsync(TEntity entity, bool softDelete = true, bool includeRelatedEntities = false, CancellationToken cancellationToken = default) => Task.FromResult(true);
+
+    /// <summary>Transforms a retrieved entity before it is returned.</summary>
+    /// <param name="entity">The retrieved entity.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The entity to return.</returns>
+    protected virtual Task<TEntity> GetHookAsync(TEntity entity, CancellationToken cancellationToken = default) => Task.FromResult(entity);
+
+    /// <summary>Copies permitted values to the tracked entity before updating.</summary>
+    /// <param name="trackedEntity">The entity tracked by the context.</param>
+    /// <param name="newEntity">The incoming entity containing new values.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns><see langword="true"/> when the operation may proceed.</returns>
+    protected virtual Task<bool> UpdateHookAsync(TEntity trackedEntity, TEntity newEntity, CancellationToken cancellationToken = default) => Task.FromResult(true);
 }

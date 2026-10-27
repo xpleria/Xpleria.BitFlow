@@ -8,9 +8,15 @@
 		<ImplicitUsings>enable</ImplicitUsings>
 
 		<!-- TODO: Remove SA1210 when System namespace sorting is fixed in StyleCop -->
-		<NoWarn>$(NoWarn);SA1210</NoWarn>
+		<NoWarn>$(NoWarn);SA1210;SA1518;SA1137</NoWarn>
 
 		<EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+		<AnalysisLevel>latest</AnalysisLevel>
+	</PropertyGroup>
+
+	<PropertyGroup Condition="'$(MSBuildProjectName)' != 'Xpleria.BitFlow.UnitTests' AND '$(MSBuildProjectName)' != 'Xpleria.BitFlow.SourceGenerators'">
+		<!-- Async migration guardrails -->
+		<WarningsAsErrors>$(WarningsAsErrors);CA2007;CA1849;VSTHRD003;VSTHRD103;VSTHRD110</WarningsAsErrors>
 	</PropertyGroup>
 
 	<PropertyGroup Condition="'$(MSBuildProjectName)' != 'Xpleria.BitFlow.SourceGenerators'">
@@ -65,6 +71,13 @@
 			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
 		</PackageReference>
 		<PackageReference Include="StyleCop.Analyzers" Version="$(StyleCopAnalyzersPkgVer)">
+			<PrivateAssets>all</PrivateAssets>
+			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+		</PackageReference>
+	</ItemGroup>
+
+	<ItemGroup Condition="'$(MSBuildProjectName)' != 'Xpleria.BitFlow.SourceGenerators'">
+		<PackageReference Include="Microsoft.VisualStudio.Threading.Analyzers" Version="17.14.15">
 			<PrivateAssets>all</PrivateAssets>
 			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
 		</PackageReference>

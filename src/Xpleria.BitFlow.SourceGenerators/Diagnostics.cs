@@ -27,3 +27,4 @@ internal static class Diagnostics
 }
 
 #pragma warning restore SA1402
+

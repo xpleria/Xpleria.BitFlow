@@ -93,3 +93,4 @@ public sealed class GenericArityGenerator : IIncrementalGenerator
         return new GenericArityConfiguration();
     }
 }
+

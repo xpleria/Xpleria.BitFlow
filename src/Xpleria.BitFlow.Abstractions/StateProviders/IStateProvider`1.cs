@@ -6,6 +6,9 @@
 
 namespace Xpleria.BitFlow.StateProviders;
 
+using System.Threading;
+using System.Threading.Tasks;
+
 /// <summary>
 /// The base interface for a state provider.
 /// </summary>
@@ -13,16 +16,18 @@ namespace Xpleria.BitFlow.StateProviders;
 public interface IStateProvider<TDataType> : IStateProvider, IReadOnlyStateProvider<TDataType>
 {
     /// <summary>
-    /// A callback method that is called in the event a data entry is deleted
-    /// from the database corresponding to the given ID.
+    /// A callback method that is called in the event a data entry is deleted asynchronously.
     /// </summary>
     /// <param name="dataObject">The data that was deleted.</param>
-    void Deleted(TDataType dataObject);
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>A task that completes when processing is done.</returns>
+    Task DeletedAsync(TDataType dataObject, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// A callback method that is called when a data entry was updated in the
-    /// database given by the ID in the data object.
+    /// A callback method that is called when a data entry was updated asynchronously.
     /// </summary>
     /// <param name="dataObject">The data that was updated.</param>
-    void Updated(TDataType dataObject);
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>A task that completes when processing is done.</returns>
+    Task UpdatedAsync(TDataType dataObject, CancellationToken cancellationToken = default);
 }

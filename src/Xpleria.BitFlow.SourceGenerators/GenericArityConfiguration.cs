@@ -11,3 +11,4 @@ internal sealed record GenericArityConfiguration(
     string? ReceiverDefault = null,
     string? DataStoreDefault = null,
     string? StateProviderDefault = null);
+
