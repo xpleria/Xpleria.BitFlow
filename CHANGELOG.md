@@ -49,7 +49,7 @@ This release converts the entire library to a fully asynchronous, `Task`-/`Value
 - `StateProvider` now uses `SemaphoreSlim` for async-safe locking and implements `IDisposable`.
 - `AddQueueProcessor` uses `System.Threading.Channels.Channel<T>` for async queuing and implements `IAsyncDisposable`.
 - `AddQueueProcessor.DrainTimeout` — the grace period (default 5 s) allowed for the queue to drain on shutdown before the consumer is aborted.
-- Analyzers enabled as errors in library projects: `CA2007` (ConfigureAwait), `CA1849` (async/await), `VSTHRD2001`, `VSTHRD100`, `VSTHRD103`, `VSTHRD2002`.
+- Analyzers enabled as errors in library projects: `CA2007` (ConfigureAwait), `CA1849` (async/await), `VSTHRD003`, `VSTHRD103`, `VSTHRD110`.
 
 ### Changed
 

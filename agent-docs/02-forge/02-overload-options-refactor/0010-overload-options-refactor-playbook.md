@@ -1,3 +1,12 @@
+> **Status: partially done** (verified 2026-10-26 against source). §2.1's claim that the
+> `GetAll`/`GetMultiple` collapse is done still holds. §2.2's three remaining families
+> (R1/R2/R3) are still open: `DbProvider`6.cs` still has 2 `ExecuteQueryAsync` + 1
+> `WhereAsync` (the `Func<IEnumerable>` and `Func<IQueryable>` forms, `:66,84,122,135`),
+> `MemoryReadOnlyDataProvider`5.cs` mirrors it with 1 `ExecuteQueryAsync` + 1 `WhereAsync`,
+> and `EntityTable`3.cs` still threads a bare `includeRelatedEntities` bool through
+> `AsQueryable`/`DeleteAsync`/`GetOneAsync`/`UpdateAsync`. This doc is the live plan —
+> update §4's status table as items close rather than treating it as closed history.
+
 # Refactor Plan: Replace Overload Explosions with Options Objects
 
 **Origin:** Reviewer suggestion on the `EntityTable.GetMultiple` overload family.

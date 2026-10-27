@@ -1,3 +1,15 @@
+> **Status: not done** (verified 2026-10-26 against source, not just this doc's own
+> claims). `grep -rln "Lamar\|IContainer" --include=*.cs src/ | grep -v /obj/` still
+> hits 11 production files: `Providers/ReadOnlyDataProvider`4.cs`,
+> `Providers/DataProvider`4.cs`, `Providers/FileDataProvider`5.cs`,
+> `Providers/GenericMemoryDataProvider`5.cs`, `Providers/MemoryDataProvider`5.cs`,
+> `Providers/MemoryReadOnlyDataProvider`5.cs`, `StateProviders/ReadOnlyStateProvider`1.cs`,
+> `StateProviders/StateProvider`1.cs`, `AddQueueProcessor`4.cs` (all in `Xpleria.BitFlow`),
+> plus `Xpleria.BitFlow.EFCore/EntityTable`3.cs` and
+> `Xpleria.BitFlow.EFCore/Providers/DbProvider`6.cs`. This playbook is the live plan for
+> that work, not historical record — update it in place as files are converted, rather
+> than leaving this status note as the only record of progress.
+
 # BitFlow: Decoupling from Lamar Playbook
 
 **Audience:** AI coding agents (Claude Code or similar) working autonomously or semi-autonomously on the `Xpleria.BitFlow` solution.

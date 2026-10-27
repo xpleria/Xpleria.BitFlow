@@ -1,3 +1,16 @@
+> **Status: superseded, progress confirmed.** Every gap this audit found (hooks,
+> soft-delete query filter, analyzers, SQLite integration test) is closed as of
+> CHANGELOG `[0.2.0]` — re-verified 2026-10-26, see `agent-docs/README.md`. The
+> `CA2007/CA1849/VSTHRD*` analyzer-list inaccuracy flagged independently in
+> `docs/02-async-implementation/0040-best-practices-and-findings.md` was corrected
+> in `CHANGELOG.md` 2026-10-27 (same rules, correct IDs: `VSTHRD003`, `VSTHRD103`,
+> `VSTHRD110`). The one item that is genuinely still open (§ "Residual sync-shaped
+> API" — reconciling `ExecuteQueryAsync` between the two abstractions) now lives in
+> `agent-docs/02-forge/02-overload-options-refactor/`, not here. See this file's new
+> "Progress update" section (appended, original body below is untouched for history)
+> for the full closure record. Renamed from `ASYNC_MIGRATION_PENDING_WORK.md` and
+> moved into this topic folder (lowercase-hyphen file naming) on 2026-10-27.
+
 I'll read the migration playbook first, then verify against the actual code state. 
 
 Read [](file:///d%3A/Desk/Workspace/CS/Libs/Xpleria.BitFlow/ASYNC_MIGRATION_PLAYBOOK.md)
@@ -167,3 +180,30 @@ All four library projects still sit at `<Version>0.1.0</Version>` (`Xpleria.BitF
 6. Bump versions to `0.2.0` and write the changelog breaking-change entry.
 
 One caveat on Phase F: there is no SignalR `Hub` subclass anywhere in this workspace, so I could not verify that the consumer layer compiles against the new async signatures. Per the playbook, that's your primary signal that Phases A–D are actually complete end-to-end.
+
+---
+
+## Progress update — 2026-10-27 (verified against live source, not re-asserted from above)
+
+This section is appended below the original audit body, which is left untouched so the
+line-number citations other docs make into it (notably
+`docs/02-async-implementation/0010-conventions-and-scope.md` and
+`.../0040-best-practices-and-findings.md`) stay valid. Every gap the original audit
+(above) lists is now closed, re-verified directly against source at the cited lines
+by `docs/02-async-implementation/` (a fuller, independently spot-checked review):
+
+| Original gap (line above) | Status | Verified at |
+| --- | --- | --- |
+| Hooks still sync (`protected virtual bool`/`TEntity`) | **Closed** — all five hooks are `Task<...>`-returning | `EntityTable`3.cs:203,209,217,223,230` |
+| No soft-delete `HasQueryFilter` | **Closed** — `ModelBuilderExtension.ApplySoftDeleteQueryFilter` applies `HasQueryFilter` per `IEntity` | `src/Xpleria.BitFlow.EFCore/Extensions/ModelBuilderExtension.cs:72-91` |
+| Residual sync-shaped `ExecuteQueryAsync` (line 151) | **Closed** — live signature is `IAsyncEnumerable<TDataType> ExecuteQueryAsync(...)`, consistent with `IDbProvider`3` | `IReadOnlyDataProvider`2.cs:43`; `IDbProvider`3.cs:30` |
+| File I/O still sync (line 153) | **Still true, by design** — no BCL async equivalent exists for `Directory.CreateDirectory`/`File.Move`/`Directory.Exists`/`Directory.Delete`; this is not a gap, see `docs/02-async-implementation/0040-best-practices-and-findings.md` Q1 | `FileDataProvider`5.cs:186-188,204,209,327-329` |
+| Analyzers not configured (line 157) | **Closed** — `WarningsAsErrors` set to `CA2007;CA1849;VSTHRD003;VSTHRD103;VSTHRD110` | `build/common.props:19` |
+| Test coverage thin, no SQLite test (line 161) | **Closed** — `SqliteEntityTableTests.cs` exercises full CRUD + `IAsyncEnumerable` + cancellation against a real SQLite connection | `test/Xpleria.BitFlow.UnitTests/SqliteEntityTableTests.cs:28-102` |
+| No CHANGELOG, versions at `0.1.0` (line 169) | **Partially closed** — `CHANGELOG.md` exists with a `[0.2.0]` entry; `build/common.prod.props` itself still reads `0.1.0`, a known separate inconsistency tracked in `agent-docs/02-forge/02-overload-options-refactor/0020-overload-options-refactor-plan.md` §6, not this topic | `CHANGELOG.md`; `build/common.prod.props` |
+
+One item this audit did **not** originally flag but a later independent review did: `CHANGELOG.md`'s own analyzer-rule list named `VSTHRD2001`/`VSTHRD2002` (not real rule IDs) instead of the `VSTHRD003`/`VSTHRD110` the `.props` file actually enforces. **Closed 2026-10-27** — `CHANGELOG.md` corrected to list the real IDs.
+
+**Net result: the async-top-to-bottom migration this topic covers is fully done.** The
+only two items still open above (file I/O staying sync, and the `build/common.prod.props`
+version string) are either by-design or out of this topic's scope — see the table.

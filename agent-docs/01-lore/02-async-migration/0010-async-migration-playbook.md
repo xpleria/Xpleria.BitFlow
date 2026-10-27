@@ -1,3 +1,9 @@
+> **Status: done.** Shipped as CHANGELOG `[0.2.0]`. Kept verbatim for history — see
+> `agent-docs/README.md` for the current verified state and `0020-async-migration-progress.md`
+> (same folder) for the audit that confirmed it, including a 2026-10-27 progress
+> update closing its remaining analyzer-list discrepancy. Renamed from
+> `ASYNC_MIGRATION_PLAYBOOK.md` (lowercase-hyphen file naming) on 2026-10-27.
+
 # BitFlow: Async-Top-to-Bottom Migration Playbook
 
 **Audience:** AI coding agents (Claude Code or similar) working autonomously or semi-autonomously on the `Xpleria.BitFlow` solution.
