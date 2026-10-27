@@ -1,8 +1,8 @@
 # 02 — Async Implementation
 
 This folder is a **fact-checked** review of the async conversion of Xpleria.BitFlow
-(the work described historically in `agent-docs/lore/ASYNC_MIGRATION_PLAYBOOK.md` and
-`agent-docs/lore/ASYNC_MIGRATION_PENDING_WORK.md`, and recorded as shipped in
+(the work described historically in `agent-docs/01-lore/02-async-migration/0010-playbook.md` and
+`agent-docs/01-lore/02-async-migration/0020-progress.md`, and recorded as shipped in
 `CHANGELOG.md` `[0.2.0]`). Every claim in these documents was verified against the
 live source on branch `docs/agent-docs-consolidation` (based on
 `feature/async-top-to-bottom`) by reading the cited file at the cited line — not by
@@ -55,13 +55,13 @@ rule's deadlock scenario cannot occur there).
 **Q3 — Traced call chains.** All five requested chains (in-memory provider stack,
 `StateProvider` gate/reentrancy, `AddQueueProcessor`, EF Core layer, `FileDataProvider`,
 receiver notification ordering) were traced hop-by-hop with code excerpts; see files
-2 and 3. The `ASYNC_MIGRATION_PENDING_WORK.md` lore doc's open items (sync hooks, no
-soft-delete query filter, inconsistent `ExecuteQueryAsync` abstraction, analyzers not
-configured, thin test coverage) were each independently re-verified against current
-source: all are now closed, matching the doc's own "Status: superseded" banner — except
-that the actual analyzer rule set configured in `build/common.props:19`
-(`CA2007;CA1849;VSTHRD003;VSTHRD103;VSTHRD110`) does not match the rule set the
-`CHANGELOG.md:52` entry claims (`CA2007, CA1849, VSTHRD2001, VSTHRD100, VSTHRD103, VSTHRD2002`
-— `VSTHRD2001`/`VSTHRD2002` are not real analyzer rule IDs). This is a genuine
-discrepancy between the changelog's prose and the live `.props` file; see file 4 for
-detail.
+2 and 3. The `agent-docs/01-lore/02-async-migration/0020-progress.md` lore doc's open items
+(sync hooks, no soft-delete query filter, inconsistent `ExecuteQueryAsync` abstraction,
+analyzers not configured, thin test coverage) were each independently re-verified against
+current source: all are now closed, matching that doc's own "Status: superseded" banner.
+One further discrepancy was found and has since been **fixed**: the analyzer rule set
+configured in `build/common.props:19` (`CA2007;CA1849;VSTHRD003;VSTHRD103;VSTHRD110`) did
+not match what `CHANGELOG.md:52` claimed at the time
+(`CA2007, CA1849, VSTHRD2001, VSTHRD100, VSTHRD103, VSTHRD2002` — `VSTHRD2001`/`VSTHRD2002`
+are not real analyzer rule IDs). `CHANGELOG.md` was corrected 2026-10-27 to list the real
+IDs; see file 4 for the record.

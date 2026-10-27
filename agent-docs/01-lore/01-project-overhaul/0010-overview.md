@@ -1,9 +1,10 @@
 > **Status: superseded.** This is the original 9-point brainstorm that spawned the
-> dedicated playbooks. Point 2 (async) → `ASYNC_MIGRATION_PLAYBOOK.md` (done). Point 3
-> (Lamar) → `agent-docs/lamar-decoupling/` (not done). Point 4 (overload explosions) →
-> `agent-docs/overload-options-refactor/` (partially done). Points 1 (telescoping
-> generics), 6 (project count/multi-targeting), 7 (client/server contract generation),
-> and 9 (housekeeping) were never picked up into a dedicated doc — treat them as still
+> dedicated playbooks. Point 2 (async) → `agent-docs/01-lore/02-async-migration/0010-playbook.md`
+> (done). Point 3 (Lamar) → `agent-docs/02-forge/01-lamar-decoupling/` (not done).
+> Point 4 (overload explosions) → `agent-docs/02-forge/02-overload-options-refactor/`
+> (partially done). Points 1 (telescoping generics), 6 (project count/multi-targeting),
+> 7 (client/server contract generation), and 9 (housekeeping) were never picked up into
+> a dedicated doc — treat them as still
 > open but unowned if revisiting this list. See `agent-docs/README.md` for current status.
 
 ## 1. Kill the "telescoping generics" pattern

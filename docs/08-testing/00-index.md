@@ -14,7 +14,7 @@ table for how this folder's status should be kept current.
   `docs/02-async-implementation/0040-best-practices-and-findings.md`'s "test coverage
   gaps for async behavior" section once that exists.
 - `TestSupport.cs`'s role (shared test doubles/fixtures) and its own current
-  `Lamar`/`IContainer` usage, which is in scope for `agent-docs/lamar-decoupling/Plan.md`
+  `Lamar`/`IContainer` usage, which is in scope for `agent-docs/02-forge/01-lamar-decoupling/0020-plan.md`
   Phase 6 — link rather than restate.
 
 ## Read order

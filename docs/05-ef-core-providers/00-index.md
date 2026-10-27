@@ -9,7 +9,7 @@ table for how this folder's status should be kept current.
   `PostgreSqlSelector`, `SqlServerSelector`) and what each actually configures on a
   `DbContextOptionsBuilder`.
 - Why these stay synchronous: pure options-builder composition, no actual I/O at the
-  point `SelectDatabase` runs (verified claim from `ASYNC_MIGRATION_PLAYBOOK.md` §6 to
+  point `SelectDatabase` runs (verified claim from `agent-docs/01-lore/02-async-migration/0010-playbook.md` §6 to
   be re-confirmed against live source when this folder is written, not copied as-is).
 - `ServiceCollectionServiceExtensions.AddDbContext<TDbContext, TDbConfig, TDbSelector>`
   — DI registration shape, confirmed not to need async conversion itself.

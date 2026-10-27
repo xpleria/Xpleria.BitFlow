@@ -5,6 +5,7 @@
 | Check | Verdict | Evidence |
 |---|---|---|
 | `CancellationToken` propagation end-to-end | **Pass** | Traced in file 2 (provider→gate→receiver) and file 3 (`EntityTable`→`DbProvider`→`StateProvider`→receiver; `AddQueueProcessor` construction→loop→batch write→`SetCancellationToken` link). No hop drops the token in any traced chain. |
+| Analyzer enforcement | **Pass** (fixed 2026-10-27) | `build/common.props:19` sets `WarningsAsErrors` to `CA2007;CA1849;VSTHRD003;VSTHRD103;VSTHRD110` for all projects except the test project and the source-generator project. `CHANGELOG.md:52` previously named a *different*, non-existent rule set (`VSTHRD2001`/`VSTHRD2002`); corrected to match the live `.props` file — see "Discrepancies" below. |
 | `ConfigureAwait(false)` in library code | **Pass** | Every `await` in `src/Xpleria.BitFlow*` (excluding `test/`) ends in `.ConfigureAwait(false)`; verified by grep plus manual check of every multi-line hit (`src/Xpleria.BitFlow/Providers/*.cs`, `src/Xpleria.BitFlow.EFCore/EntityTable`3.cs:77-80,129-131`, `src/Xpleria.BitFlow.EFCore/Providers/DbProvider`6.cs`). |
 | No sync-over-async (`.Result`/`.Wait()`/`.GetAwaiter().GetResult()`) | **Pass** | Repo-wide grep of `src/` for `\.Result\b|\.Wait\(\)|GetAwaiter\(\)\.GetResult\(\)` returned zero hits. |
 | No `async void` | **Pass** | Repo-wide grep for `async void` in `src/` returned zero hits. |
@@ -12,7 +13,6 @@
 | `Channel<T>` usage correctness | **Pass** | `Channel.CreateUnbounded<TDataType>()` (`AddQueueProcessor`4.cs:36`); writer completed exactly once via `TryComplete()` guarded by `isCompleted` (`:100-109`); reader drains with `WaitToReadAsync`/`TryRead` (`:146-171`); `EnqueueAdd` throws after flush instead of silently dropping (`:112-118`), matching `CHANGELOG.md:58`. |
 | `IAsyncEnumerable<T>` + `[EnumeratorCancellation]` | **Pass** | Present on every iterator method that declares a `CancellationToken` parameter: `MemoryReadOnlyDataProvider`5.cs:77,100,110`; `EntityTable`3.cs:100`; `DbProvider`6.cs:66,84,97,122,135`. |
 | `IDisposable`/`IAsyncDisposable` correctness and ordering | **Pass** | `StateProvider : IDisposable` disposes the semaphore (`StateProvider.cs:16,25`). `AddQueueProcessor : IAsyncDisposable` — `DisposeAsync` → `DisposeAsyncCore` → `GC.SuppressFinalize` (`:93-97`); disposal order inside `DisposeAsyncCore` is flush → drain-or-abort → null the task → dispose the `CancellationTokenRegistration` → dispose the `CancellationTokenSource` (`:194-216`), registration-before-source is the correct order. |
-| Analyzer enforcement | **Gap (doc/config mismatch, not a code gap)** | `build/common.props:19` sets `WarningsAsErrors` to `CA2007;CA1849;VSTHRD003;VSTHRD103;VSTHRD110` for all projects except the test project and the source-generator project (condition at `:17`). `CHANGELOG.md:52` claims a *different* set — `CA2007, CA1849, VSTHRD2001, VSTHRD100, VSTHRD103, VSTHRD2002` — and `VSTHRD2001`/`VSTHRD2002` are not real Microsoft.VisualStudio.Threading.Analyzers rule IDs. The code enforcement itself (the `.props` file) is real and active; the changelog prose documenting it is wrong. See "Discrepancies" below. |
 | Test coverage for async behavior | **Partial — see dedicated section below** | See "Test coverage" section. |
 
 ## Q1 — Is there anything still needing conversion to async?
@@ -51,7 +51,7 @@
 
 ## Genuine best-practice gaps found
 
-Two items, both small and neither a correctness bug:
+One item, small and not a correctness bug:
 
 1. **Receiver notification is not off the hot path.** `AddInternalAsync` in
    `MemoryReadOnlyDataProvider`5.cs:134` still carries a live
@@ -64,32 +64,34 @@ Two items, both small and neither a correctness bug:
    provider. This is a known, flagged tradeoff rather than an oversight; it is listed
    here because the review asked for genuine gaps and this is the one live `TODO` in
    the traced async code.
-2. **`CHANGELOG.md`'s analyzer list does not match `build/common.props`.** See the
-   "Analyzer enforcement" row above and "Discrepancies" below — this is a
-   documentation accuracy issue, not a code defect (the enforcement that exists is
-   real and correctly configured; the changelog entry describing it is wrong).
+
+A second item flagged in an earlier pass of this review — `CHANGELOG.md`'s analyzer
+list naming non-existent `VSTHRD2001`/`VSTHRD2002` rule IDs instead of the real
+`VSTHRD003`/`VSTHRD110` the `.props` file enforces — was a documentation accuracy
+issue, not a code defect, and has since been **fixed** (`CHANGELOG.md` corrected
+2026-10-27). See "Discrepancies" below for the record.
 
 No other gaps were found. In particular: no missing `ConfigureAwait`, no dropped
 `CancellationToken`, no `async void`, no sync-over-async, no incorrect
 `IDisposable`/`IAsyncDisposable` implementation, and no missing
 `[EnumeratorCancellation]` were found anywhere in `src/`.
 
-## Discrepancies between `agent-docs/lore/` / `CHANGELOG.md` and the live source
+## Discrepancies between `agent-docs/01-lore/` / `CHANGELOG.md` and the live source
 
 | Source document's claim | Live-source reality | Verified at |
 |---|---|---|
-| `ASYNC_MIGRATION_PENDING_WORK.md:140`: `EntityTable` hooks are still `protected virtual bool`/`TEntity` (sync) | All five hooks are `protected virtual Task<...>`-returning | `EntityTable`3.cs:203,209,217,223,230` |
-| `ASYNC_MIGRATION_PENDING_WORK.md:142`: "No EF Core global query filter for soft delete. Zero `HasQueryFilter` hits repo-wide." | `ModelBuilderExtension.ApplySoftDeleteQueryFilter(ModelBuilder)` exists and calls `HasQueryFilter(lambda)` per entity implementing `IEntity` | `src/Xpleria.BitFlow.EFCore/Extensions/ModelBuilderExtension.cs:72-91` |
-| `ASYNC_MIGRATION_PENDING_WORK.md:144`: `IReadOnlyDataProvider`2.ExecuteQueryAsync` still buffers into `Task<IEnumerable<TDataType>>`, inconsistent with `IDbProvider`3`'s `IAsyncEnumerable` | Live signature is `IAsyncEnumerable<TDataType> ExecuteQueryAsync(Func<IEnumerable<TDataType>, IEnumerable<TDataType>> query, CancellationToken cancellationToken = default)` — already `IAsyncEnumerable`, consistent with `IDbProvider`3` | `IReadOnlyDataProvider`2.cs:43`; `IDbProvider`3.cs:30` |
-| `ASYNC_MIGRATION_PENDING_WORK.md:150`: "Analyzers not configured. `CA2007`, `CA1849`, and `VSTHRD003`/`103`/`110` appear nowhere." | They are configured, in exactly that rule set, as `WarningsAsErrors` | `build/common.props:19` |
-| `ASYNC_MIGRATION_PENDING_WORK.md:154`: "no SQLite integration test" and "3 gaps" in Phase D | `SqliteEntityTableTests.cs` exists and exercises full CRUD + cancellation against a real SQLite connection | `test/Xpleria.BitFlow.UnitTests/SqliteEntityTableTests.cs:28-102` |
-| `CHANGELOG.md:52`: analyzers enabled as errors are "`CA2007`, `CA1849`, `VSTHRD2001`, `VSTHRD100`, `VSTHRD103`, `VSTHRD2002`" | Live `.props` sets `CA2007;CA1849;VSTHRD003;VSTHRD103;VSTHRD110` — different IDs; `VSTHRD2001`/`VSTHRD2002` are not real analyzer rule IDs in `Microsoft.VisualStudio.Threading.Analyzers` | `build/common.props:19` |
+| `agent-docs/01-lore/02-async-migration/0020-progress.md:140`: `EntityTable` hooks are still `protected virtual bool`/`TEntity` (sync) | All five hooks are `protected virtual Task<...>`-returning | `EntityTable`3.cs:203,209,217,223,230` |
+| `...0020-progress.md:142`: "No EF Core global query filter for soft delete. Zero `HasQueryFilter` hits repo-wide." | `ModelBuilderExtension.ApplySoftDeleteQueryFilter(ModelBuilder)` exists and calls `HasQueryFilter(lambda)` per entity implementing `IEntity` | `src/Xpleria.BitFlow.EFCore/Extensions/ModelBuilderExtension.cs:72-91` |
+| `...0020-progress.md:144`: `IReadOnlyDataProvider`2.ExecuteQueryAsync` still buffers into `Task<IEnumerable<TDataType>>`, inconsistent with `IDbProvider`3`'s `IAsyncEnumerable` | Live signature is `IAsyncEnumerable<TDataType> ExecuteQueryAsync(Func<IEnumerable<TDataType>, IEnumerable<TDataType>> query, CancellationToken cancellationToken = default)` — already `IAsyncEnumerable`, consistent with `IDbProvider`3` | `IReadOnlyDataProvider`2.cs:43`; `IDbProvider`3.cs:30` |
+| `...0020-progress.md:150`: "Analyzers not configured. `CA2007`, `CA1849`, and `VSTHRD003`/`103`/`110` appear nowhere." | They are configured, in exactly that rule set, as `WarningsAsErrors` | `build/common.props:19` |
+| `...0020-progress.md:154`: "no SQLite integration test" and "3 gaps" in Phase D | `SqliteEntityTableTests.cs` exists and exercises full CRUD + cancellation against a real SQLite connection | `test/Xpleria.BitFlow.UnitTests/SqliteEntityTableTests.cs:28-102` |
+| `CHANGELOG.md:52` (before the 2026-10-27 fix): analyzers enabled as errors were listed as "`CA2007`, `CA1849`, `VSTHRD2001`, `VSTHRD100`, `VSTHRD103`, `VSTHRD2002`" | Live `.props` sets `CA2007;CA1849;VSTHRD003;VSTHRD103;VSTHRD110` — different IDs; `VSTHRD2001`/`VSTHRD2002` are not real analyzer rule IDs in `Microsoft.VisualStudio.Threading.Analyzers`. **Fixed**: `CHANGELOG.md:52` now lists the real IDs. | `build/common.props:19`; `CHANGELOG.md:52` |
 
-The first five rows confirm `ASYNC_MIGRATION_PENDING_WORK.md`'s own "Status:
-superseded" banner is accurate — its listed gaps are closed. The last row is a
-genuine, still-open inaccuracy in `CHANGELOG.md` itself (not flagged by the lore
-doc's superseded-banner, since the banner only talks about the pending-work doc's
-own claims).
+The first five rows confirm `0020-progress.md`'s own "Status: superseded" banner is
+accurate — its listed gaps are closed. The last row was a genuine inaccuracy in
+`CHANGELOG.md` itself (not flagged by the lore doc's superseded-banner, since that
+banner only talks about the pending-work doc's own claims) — it is now corrected, not
+still open.
 
 ## Test coverage for async behavior
 

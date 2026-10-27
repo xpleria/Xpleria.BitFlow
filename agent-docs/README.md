@@ -1,30 +1,33 @@
 # agent-docs
 
-Working notes and plans for AI agents operating on Xpleria.BitFlow. Flat `agent-docs/`
-layout for phase-based migration work, matching the sibling convention in
-`Xpleria.LightFrame` (multi-phase library migrations: playbooks, progress notes,
-a `lore/` history, no deep numeric-prefix nesting).
+Working notes and plans for AI agents operating on Xpleria.BitFlow. This is the
+**working surface** — in-flight design, plans, and progress tracking. Settled,
+source-verified facts about the current codebase belong in root `docs/` instead
+(cross-linked from here where relevant), not duplicated here.
 
 ## Layout
 
-- **`lore/`** — finished/superseded planning documents, kept verbatim for history.
-  Nothing in here describes outstanding work; see each file's own status note.
-- **`lamar-decoupling/`** — active: removing the `Lamar.IContainer` dependency from
-  the core library in favor of `Microsoft.Extensions.DependencyInjection` abstractions.
-  **Not done** — see `lamar-decoupling/LAMAR_DECOUPLING_PLAYBOOK.md`.
-- **`overload-options-refactor/`** — active: collapsing remaining overload families
-  (`ExecuteQueryAsync`/`WhereAsync`, the `includeRelatedEntities` bool) onto options
-  records. **Not done** — see `overload-options-refactor/OVERLOAD_OPTIONS_REFACTOR.md`.
+Three numbered top-level folders, in reading order:
 
-## Status as of 2026-10-26 (verified against source, not assumed from the docs)
+| # | Folder | Purpose |
+| - | --- | --- |
+| 01 | `01-lore/` | Finished or superseded planning work, kept as history. RAG-optimized, topic-based, hierarchical, progressive-disclosure — same convention as root `docs/`: numbered topic subfolders, each with a `00-index.md` and numbered files. **Weave in, don't dump**: when a `02-forge/` topic finishes, fold it into the matching (or a new) numbered subfolder here rather than adding a flat file. |
+| 02 | `02-forge/` | Current affairs — work actively in progress. Always topic subfolders (`xx-topic-slug/`), one per workstream, each holding a numbered `playbook`/`plan`/`progress` file set. |
+| 03 | `03-horizon/` | Future work — not yet started, not yet staged into `02-forge/`. Always topic subfolders; a topic promotes to `02-forge/` once someone commits to planning it. |
 
-| Topic | Source doc | State |
+All doc files are **lowercase-hyphen-case** (e.g. `0010-playbook.md`, not
+`PLAYBOOK.md`), except this file and `AGENTS.md` themselves, which keep their
+conventional uppercase names.
+
+## Status as of 2026-10-27 (verified against source, not assumed from the docs)
+
+| Topic | Location | State |
 | --- | --- | --- |
-| Async-top-to-bottom migration | `lore/ASYNC_MIGRATION_PLAYBOOK.md` | ✅ Done — shipped as CHANGELOG 0.2.0. Hooks are `*Async`, `HasQueryFilter` soft-delete filter exists, analyzers (`CA2007`/`CA1849`/`VSTHRD*`) enabled in `build/common.props`, SQLite integration test exists. |
-| Async migration audit | `lore/ASYNC_MIGRATION_PENDING_WORK.md` | ✅ Superseded — the gaps it found (hooks, query filter, analyzers, tests) are all closed per the grep above. Its one still-open item (`ExecuteQueryAsync`/`WhereAsync` overload reconciliation) lives on in `overload-options-refactor/`, not here. |
-| Original overhaul brainstorm | `lore/overhaul.md` | ✅ Superseded — this 9-point list is what spawned the async playbook, the Lamar playbook, and the overload refactor doc. Read those for current status of each point rather than this file. |
-| Lamar → `IServiceProvider` decoupling | `lamar-decoupling/LAMAR_DECOUPLING_PLAYBOOK.md` | ❌ **Not done.** `grep -rln "Lamar\|IContainer" src/` still hits 11 production files (`ReadOnlyDataProvider`4.cs`, `StateProvider`1.cs`, `ReadOnlyStateProvider`1.cs`, `AddQueueProcessor`4.cs`, `EntityTable`3.cs`, `DbProvider`6.cs`, and 5 pass-through provider files). |
-| Overload-explosion → options objects | `overload-options-refactor/OVERLOAD_OPTIONS_REFACTOR.md` | ⚠️ **Partially done.** `GetAll`/`GetMultiple` collapse (the item the reviewer originally flagged) is done. `ExecuteQueryAsync`/`WhereAsync` (4+2 overloads) and the `includeRelatedEntities` bool threading are still present — not collapsed. |
+| Original overhaul brainstorm | `01-lore/01-project-overhaul/0010-overview.md` | ✅ Superseded — the 9-point list that spawned every other topic below. Read it for provenance, not status. |
+| Async-top-to-bottom migration | `01-lore/02-async-migration/0010-playbook.md` + `0020-progress.md` | ✅ Done — shipped as CHANGELOG `[0.2.0]`. Hooks are `*Async`, `HasQueryFilter` soft-delete filter exists, analyzers (`CA2007`/`CA1849`/`VSTHRD003`/`103`/`110`) enabled in `build/common.props` **and now correctly described in `CHANGELOG.md`** (fixed 2026-10-27 — it previously named non-existent `VSTHRD2001`/`VSTHRD2002` rule IDs), SQLite integration test exists. Full current-state documentation lives in `docs/02-async-implementation/`. |
+| Lamar → `IServiceProvider` decoupling | `02-forge/01-lamar-decoupling/` | ❌ **Not done.** `grep -rln "Lamar\|IContainer" src/` still hits 11 production files (`ReadOnlyDataProvider`4.cs`, `StateProvider`1.cs`, `ReadOnlyStateProvider`1.cs`, `AddQueueProcessor`4.cs`, `EntityTable`3.cs`, `DbProvider`6.cs`, and 5 pass-through provider files). |
+| Overload-explosion → options objects | `02-forge/02-overload-options-refactor/` | ⚠️ **Partially done.** `GetAll`/`GetMultiple` collapse is done. `ExecuteQueryAsync`/`WhereAsync` (4+2 overloads) and the `includeRelatedEntities` bool threading are still present — not collapsed. |
+| Future-work backlog | `03-horizon/` | Empty — no topics staged yet. |
 
 Re-verify with the grep commands cited in each topic folder's own doc before trusting
 this table on a later date; it is a snapshot, not a live view.

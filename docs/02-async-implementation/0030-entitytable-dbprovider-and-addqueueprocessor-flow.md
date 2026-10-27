@@ -23,7 +23,7 @@ entity, CancellationToken cancellationToken = default) => Task.FromResult(true);
 `DeleteHookAsync`, `GetHookAsync`, `UpdateHookAsync`, lines 203-230) follow the same
 shape: `Task<T>`-returning, `CancellationToken` last, default body a completed task.
 This directly contradicts the stale claim in
-`agent-docs/lore/ASYNC_MIGRATION_PENDING_WORK.md:140` that hooks are still
+`agent-docs/01-lore/02-async-migration/0020-progress.md:140` that hooks are still
 `protected virtual bool`/`TEntity` — the live source shows them already async.
 
 `DeleteAsync` resolves the `DbContext` **once** and reuses it for both the lookup and

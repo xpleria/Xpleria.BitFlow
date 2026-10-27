@@ -14,7 +14,7 @@ table for how this folder's status should be kept current.
   has an initial verified reading of this that this topic should absorb and extend.
 - Package versioning and the `CHANGELOG.md` process — including the currently
   **unresolved** `CHANGELOG.md` says `0.2.0` / `build/common.prod.props` says
-  `0.1.0` inconsistency flagged in `agent-docs/overload-options-refactor/Plan.md` §6,
+  `0.1.0` inconsistency flagged in `agent-docs/02-forge/02-overload-options-refactor/0020-plan.md` §6,
   which this topic should document as a known current-state fact, not silently
   reconcile.
 

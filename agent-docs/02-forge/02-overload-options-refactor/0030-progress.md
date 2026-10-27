@@ -1,8 +1,8 @@
 # Overload Options Refactor — Progress Tracker
 
-No work items from `Plan.md` have been started or completed. This file is created
+No work items from `0020-plan.md` have been started or completed. This file is created
 empty of completed work, as a tracking skeleton to be updated in place as checkboxes
-in `Plan.md` close. Do not mark anything done here without a corresponding `grep`/
+in `0020-plan.md` close. Do not mark anything done here without a corresponding `grep`/
 build verification, per `agent-docs/AGENTS.md`'s "Verifying done claims" section.
 
 ---
@@ -15,7 +15,7 @@ did not yet contain the async-top-to-bottom migration, so every line number and
 of the live checkout.
 
 That mismatch is now resolved: `git merge-base --is-ancestor
-origin/feature/async-top-to-bottom HEAD` → `YES`, and the design `OVERLOAD_OPTIONS_REFACTOR.md`
+origin/feature/async-top-to-bottom HEAD` → `YES`, and the design `0010-playbook.md`
 targets is directly present in this branch's working tree:
 
 - `ExecuteQueryAsync`/`WhereAsync` methods exist (async, `IAsyncEnumerable<T>`-returning).
@@ -24,7 +24,7 @@ targets is directly present in this branch's working tree:
 - The pre-async `GetMultiple` 8-overload family is gone from `EntityTable`3.cs` — the `GetAll`/`GetMultiple` collapse (source doc §2.1) has already happened.
 
 The status table and all line numbers below are now sourced directly from this
-branch's live checked-out tree (plain file reads, not `git show`). See `Plan.md`
+branch's live checked-out tree (plain file reads, not `git show`). See `0020-plan.md`
 §0 for the same confirmation.
 
 ---
@@ -84,7 +84,7 @@ Checked against the live checked-out `src/Xpleria.BitFlow.EFCore/EntityTable`3.c
 
 | # | Sub-item | Verified state |
 |---|---|---|
-| 1 | Predicate applied in-memory, not SQL | ❌ **Still open.** `GetAllAsync` line 117: `if (options.Predicate is null \|\| options.Predicate(entity))` runs inside the `await foreach` over an already-materializing `AsAsyncEnumerable()` stream (lines 115-121), after `Take` (lines 110-113) has already been applied. See `Plan.md` §2 for the fix and the associated **behaviour change**. |
+| 1 | Predicate applied in-memory, not SQL | ❌ **Still open.** `GetAllAsync` line 117: `if (options.Predicate is null \|\| options.Predicate(entity))` runs inside the `await foreach` over an already-materializing `AsAsyncEnumerable()` stream (lines 115-121), after `Take` (lines 110-113) has already been applied. See `0020-plan.md` §2 for the fix and the associated **behaviour change**. |
 | 2 | No `Skip`/paging | ❌ **Still open.** `Count` maps only to `.Take(options.Count)` (lines 110-113); no `Skip` call exists in the method or the record. |
 | 3 | `OrderBy` defaults to `LastUpdated` descending, undocumented as a behavioural default | ❌ **Still open.** Line 104: `query.OrderByDescending(entity => entity.LastUpdated)` applied whenever `options.OrderBy` is null. No XML-doc note on `QueryOptions<TEntity>.OrderBy` calls this default out. |
 | 4 | `LastUpdated` calls `.ToUniversalTime()`, round-trip assumption undocumented | ❌ **Still open** (informational, not a bug per the source doc). Line 107: `entity.LastUpdated > lastUpdated.ToUniversalTime()`. |
@@ -101,7 +101,7 @@ branch's live checked-out tree.
 
 1. **`Predicate` moves from post-`Take` client-side filtering to pre-`Take`
    client-side filtering composed into the `IQueryable` chain.** (§2 / §5.1 of
-   `Plan.md`.) This is **not a pure refactor**:
+   `0020-plan.md`.) This is **not a pure refactor**:
    - Today: entities are ordered → `LastUpdated`-filtered → **`Take(Count)`** →
      streamed → **then** filtered by `Predicate`. A caller combining `Count` and
      `Predicate` can get *fewer than `Count`* results today, silently.
@@ -114,17 +114,17 @@ branch's live checked-out tree.
      a pure refactor and must be called out in the changelog"). Repeating it here so
      it is visible in the progress tracker as well as buried in the design doc's
      prose.
-2. **`AsNoTracking` default (if added as `true` per `Plan.md` §5) changes EF
+2. **`AsNoTracking` default (if added as `true` per `0020-plan.md` §5) changes EF
    change-tracking behaviour for any existing caller that read an entity via
    `GetAllAsync`/`AsQueryable` and then mutated and saved it without going through
    `UpdateAsync`.** Such a caller currently gets a tracked entity; after this change
    it would not, and the mutation would silently not persist. Needs an explicit
    changelog bullet, not just "added `AsNoTracking` support."
 3. **`includeRelatedEntities` bool → `QueryOptions`/options-record replacement is a
-   breaking signature change** on `IEntityTable`2` (§3.2 of `Plan.md`) — public
+   breaking signature change** on `IEntityTable`2` (§3.2 of `0020-plan.md`) — public
    package surface, same breaking-change class as the async migration itself.
 4. **`ExecuteQueryAsync`/`WhereAsync` collapse is a breaking signature change** on
-   `IDbProvider`2`, `IDbProvider`3`, and `IReadOnlyDataProvider`2` (§4 of `Plan.md`)
+   `IDbProvider`2`, `IDbProvider`3`, and `IReadOnlyDataProvider`2` (§4 of `0020-plan.md`)
    — also public package surface.
 
 Items 3 and 4 are "breaking but mechanical" (callers need to change call sites, but
