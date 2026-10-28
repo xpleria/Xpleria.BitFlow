@@ -8,7 +8,6 @@ namespace Xpleria.BitFlow.Providers;
 
 using System.Threading;
 using System.Threading.Tasks;
-using Lamar;
 using Microsoft.Extensions.Logging;
 using Xpleria.BitFlow.Receivers;
 using Xpleria.BitFlow.SourceGeneration;
@@ -24,13 +23,13 @@ using Xpleria.BitFlow.StateProviders;
 /// <remarks>
 /// Initializes a new instance of the <see cref="DataProvider{TKey, TDataType, TReceiver, TStateProvider}"/> class.
 /// </remarks>
-/// <param name="container">The IoC Container.</param>
+/// <param name="serviceProvider">The dependency injection service provider.</param>
 /// <param name="logger">The logging service.</param>
 [GenerateGenericArity(
     receiver: "global::Xpleria.BitFlow.Receivers.IDataReceiver<TDataType>",
     stateProvider: "global::Xpleria.BitFlow.StateProviders.IStateProvider<TDataType>")]
-public abstract class DataProvider<TKey, TDataType, TReceiver, TStateProvider>(IContainer container, ILogger<DataProvider<TKey, TDataType, TReceiver, TStateProvider>> logger)
-    : ReadOnlyDataProvider<TKey, TDataType, TReceiver, TStateProvider>(container, logger), IDataProvider<TKey, TDataType>
+public abstract class DataProvider<TKey, TDataType, TReceiver, TStateProvider>(IServiceProvider serviceProvider, ILogger<DataProvider<TKey, TDataType, TReceiver, TStateProvider>> logger)
+    : ReadOnlyDataProvider<TKey, TDataType, TReceiver, TStateProvider>(serviceProvider, logger), IDataProvider<TKey, TDataType>
     where TReceiver : IDataReceiver<TDataType>
     where TStateProvider : IStateProvider<TDataType>
 {

@@ -1,42 +1,44 @@
 # Lamar Decoupling — Progress Tracker
 
-**Status as of 2026-10-26: no code changes made yet.** This document is the running
-status companion to `0020-lamar-decoupling-plan.md`; it currently records only the verified starting state.
-Update the status table in place as each `0020-lamar-decoupling-plan.md` checkbox closes — don't let this
-file go stale the way `0010-lamar-decoupling-playbook.md`'s own §5 file list did (see
-"Discrepancies found" below).
+**Status as of 2026-10-27: DONE.** All 13 files below were migrated on branch
+`feature/lamar-decoupling` (commit `e704c31`), pushed, build-verified clean across all 5
+src target frameworks (net6.0/7.0/8.0/9.0/10.0) and both test TFMs (net8.0/net10.0), and
+`dotnet test` passes 21/21 on both test TFMs. Not yet merged to `master` — awaiting
+review/PR. This document is the running status companion to `0020-lamar-decoupling-plan.md`.
 
 ---
 
 ## Status table
 
 One row per file in the real 11-file set (0020-lamar-decoupling-plan.md Phases 1–4), plus the test files
-from Phase 6. "Current verified state" reflects the grep/read done on 2026-10-26 —
-re-verify, don't trust this table on a later date.
+from Phase 6. "Current verified state" reflects the `dotnet build`/`dotnet test` run on 2026-10-27.
 
 | File | Role (0020-lamar-decoupling-plan.md phase) | Current verified state |
 | --- | --- | --- |
-| `src/Xpleria.BitFlow/Providers/ReadOnlyDataProvider`4.cs` | Root #1 (Phase 1) | ❌ Not started. `using Lamar;` L13; `IContainer container` ctor param L43; `GetInstance<TStateProvider>()` L47; `GetAllInstances<TReceiver>()` L50; `IContainer Container` property L56. |
-| `src/Xpleria.BitFlow/AddQueueProcessor`4.cs` | Root #3 — captive-dependency fix (Phase 2) | ❌ Not started. `using Lamar;` L14; `IContainer container` ctor param L46; resolves L50–51; `Container` property L75; **second** resolve in `QueueProcessor()` L143 (the long-lived-instance bug Phase 2 fixes). |
-| `src/Xpleria.BitFlow/StateProviders/ReadOnlyStateProvider`1.cs` | Root #2 — param removal (Phase 3) | ❌ Not started. `using Lamar;` L9; `IContainer container` primary-ctor param L24; unused `Container` property L30. |
-| `src/Xpleria.BitFlow/StateProviders/StateProvider`1.cs` | Root #2 companion — param removal (Phase 3) | ❌ Not started. `using Lamar;` L11; `IContainer container` primary-ctor param L23, forwarded to base L24. |
-| `src/Xpleria.BitFlow/Providers/DataProvider`4.cs` | Pass-through (Phase 4) | ❌ Not started. `using Lamar;` L11; `IContainer container` ctor param L32, forwarded, no direct use. |
-| `src/Xpleria.BitFlow/Providers/FileDataProvider`5.cs` | Pass-through (Phase 4) | ❌ Not started. `using Lamar;` L15; `IContainer container` ctor param L55, forwarded, no direct use. |
-| `src/Xpleria.BitFlow/Providers/GenericMemoryDataProvider`5.cs` | Pass-through (Phase 4) | ❌ Not started. `using Lamar;` L12; `IContainer container` ctor param L36, forwarded, no direct use. |
-| `src/Xpleria.BitFlow/Providers/MemoryDataProvider`5.cs` | Pass-through (Phase 4) | ❌ Not started. `using Lamar;` L10; `IContainer container` ctor param L34, forwarded, no direct use. |
-| `src/Xpleria.BitFlow/Providers/MemoryReadOnlyDataProvider`5.cs` | Pass-through + direct call (Phase 4) | ❌ Not started. `using Lamar;` L14; `IContainer container` ctor param L44; direct `this.Container.GetInstance<TDataStore>()` at L45. |
-| `src/Xpleria.BitFlow.EFCore/EntityTable`3.cs` | Pass-through + direct call (Phase 4) | ❌ Not started. `using Lamar;` L15; `IContainer container` primary-ctor param L24; `Container` property L34; direct `this.Container.GetInstance<TDbContext>()` in `GetDbContext()` L197. |
-| `src/Xpleria.BitFlow.EFCore/Providers/DbProvider`6.cs` | Pass-through + direct call (Phase 4) | ❌ Not started. `using Lamar;` L15; `IContainer container` ctor param L35, forwarded (no own `Container` property); direct `this.Container.GetInstance<TTable>()` in `EntityTable` property L45. |
-| `src/Xpleria.BitFlow/Xpleria.BitFLow.csproj` | Package reference (Phase 0) | ❌ Not started. `<PackageReference Include="Lamar" Version="$(LamarPkgVer)" />` present (L9). |
-| `build/common.props` | `LamarPkgVer` definition (Phase 0) | ❌ Not started. `<LamarPkgVer>13.0.0</LamarPkgVer>` present at L42, **in this repo**, not an external parent repo (see Discrepancies). |
-| `test/Xpleria.BitFlow.UnitTests/TestSupport.cs` | Test fallout (Phase 6) | ❌ Not started. `using Lamar;` L15; `IContainer container` ctor params at L69 (`TestReadOnlyStateProvider`), L112 (`TestStateProvider`), L171 (`TestMemoryDataProvider`). |
-| `test/Xpleria.BitFlow.UnitTests/ProviderAndStateTests.cs` | Test fallout (Phase 6) | ❌ Not started. `using Lamar;` L12; Lamar `ServiceRegistry`-style registration calling `_.GetInstance<IContainer>()` at L90. |
+| `src/Xpleria.BitFlow/Providers/ReadOnlyDataProvider`4.cs` | Root #1 (Phase 1) | ✅ Done. `IServiceProvider serviceProvider` ctor param; `GetRequiredService<TStateProvider>()`; `GetServices<TReceiver>().ToList()`; `IServiceProvider ServiceProvider` property. |
+| `src/Xpleria.BitFlow/AddQueueProcessor`4.cs` | Root #3 — captive-dependency fix (Phase 2) | ✅ Done. Ctor now takes `IServiceScopeFactory scopeFactory` (not `IServiceProvider`); `TStateProvider` resolved once at construction from an init-only scope (long-lived collaborator); `TProvider` resolved **fresh per batch** from a `scopeFactory.CreateAsyncScope()` in `QueueProcessorAsync()`, disposed in a `try`/`finally` after `WriteBatchAsync`. The `dataList.Clear()` call the playbook flagged was already present in the live source pre-migration — not a bug that needed fixing here. |
+| `src/Xpleria.BitFlow/StateProviders/ReadOnlyStateProvider`1.cs` | Root #2 — param removal (Phase 3) | ✅ Done. `IContainer container` primary-ctor param and the unused `Container` property removed entirely (confirmed nothing in the class or its derived types read it). |
+| `src/Xpleria.BitFlow/StateProviders/StateProvider`1.cs` | Root #2 companion — param removal (Phase 3) | ✅ Done. `IContainer container` primary-ctor param removed; base call updated to match. |
+| `src/Xpleria.BitFlow/Providers/DataProvider`4.cs` | Pass-through (Phase 4) | ✅ Done. `IServiceProvider serviceProvider` ctor param, forwarded to base. |
+| `src/Xpleria.BitFlow/Providers/FileDataProvider`5.cs` | Pass-through (Phase 4) | ✅ Done. `IServiceProvider serviceProvider` ctor param, forwarded to base; stale "IoC container" prose comment also corrected. |
+| `src/Xpleria.BitFlow/Providers/GenericMemoryDataProvider`5.cs` | Pass-through (Phase 4) | ✅ Done. `IServiceProvider serviceProvider` ctor param, forwarded to base. |
+| `src/Xpleria.BitFlow/Providers/MemoryDataProvider`5.cs` | Pass-through (Phase 4) | ✅ Done. `IServiceProvider serviceProvider` ctor param, forwarded to base. |
+| `src/Xpleria.BitFlow/Providers/MemoryReadOnlyDataProvider`5.cs` | Pass-through + direct call (Phase 4) | ✅ Done. `IServiceProvider serviceProvider` ctor param; `this.ServiceProvider.GetRequiredService<TDataStore>()`. |
+| `src/Xpleria.BitFlow.EFCore/EntityTable`3.cs` | Pass-through + direct call (Phase 4) | ✅ Done. `IServiceProvider serviceProvider` primary-ctor param; `ServiceProvider` property; `this.ServiceProvider.GetRequiredService<TDbContext>()` in `GetDbContext()`. |
+| `src/Xpleria.BitFlow.EFCore/Providers/DbProvider`6.cs` | Pass-through + direct call (Phase 4) | ✅ Done. `IServiceProvider serviceProvider` ctor param, forwarded (no own `ServiceProvider` property — inherits the base's); `this.ServiceProvider.GetRequiredService<TTable>()` in `EntityTable` property getter — still resolved fresh on every access, preserving the lifetime-scoping property this file relied on (see "Known risks" below, still applicable). |
+| `src/Xpleria.BitFlow/Xpleria.BitFLow.csproj` | Package reference (Phase 0) | ✅ Done. `Lamar` replaced with `Microsoft.Extensions.DependencyInjection.Abstractions` (same `$(MicrosoftFrameworkPkgVer)` as the existing Logging.Abstractions reference). |
+| `build/common.props` | `LamarPkgVer` definition (Phase 0) | ✅ Done. `<LamarPkgVer>` line removed. |
+| `test/Xpleria.BitFlow.UnitTests/TestSupport.cs` | Test fallout (Phase 6) | ✅ Done. All `IContainer container` ctor params removed/replaced with `IServiceProvider serviceProvider`; `this.Container.GetAllInstances<TestReceiver>()` → `this.ServiceProvider.GetServices<TestReceiver>()`. |
+| `test/Xpleria.BitFlow.UnitTests/ProviderAndStateTests.cs`, `AsyncMigrationRegressionTests.cs`, `SqliteEntityTableTests.cs` | Test fallout (Phase 6) | ✅ Done, and taken further than the playbook anticipated: every `new Container(cfg => ...)` Lamar `ServiceRegistry` fluent-registration block replaced with `new ServiceCollection()` + `.AddTransient/.AddSingleton(...)` + `.BuildServiceProvider()`. Lamar is no longer referenced anywhere in `test/`, not kept as "a container under test" (see "Known risks" below — that risk did not materialize; it was simpler to drop Lamar from tests too than keep a second DI story alive just for tests). `AddQueueProcessor` call sites updated to pass `serviceProvider.GetRequiredService<IServiceScopeFactory>()` instead of the provider/container directly. |
 
 Generated lower-arity files (`DataProvider`2/3.cs`, `ReadOnlyDataProvider`2/3.cs`,
 `MemoryDataProvider`2/3/4.cs`, `MemoryReadOnlyDataProvider`2/3/4.cs`,
 `GenericMemoryDataProvider`2/3/4.cs`, `FileDataProvider`2/3/4.cs`,
 `DbProvider`4/5.cs`) are **not listed** — they do not exist as hand-written source;
-see 0020-lamar-decoupling-plan.md Phase 5 for the generator-output check that replaces editing them.
+the source generator (`src/Xpleria.BitFlow.SourceGenerators/`) derives them from the one
+hand-written highest-arity file per family at build time, so they pick up the new
+`IServiceProvider`-based constructor signature automatically. Confirmed by the clean
+build across all 5 target frameworks above (Phase 5's generator-output check).
 
 ---
 

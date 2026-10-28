@@ -12,8 +12,8 @@ using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
-using Lamar;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Xpleria.BitFlow;
 using Xpleria.BitFlow.Providers;
@@ -32,8 +32,8 @@ using Xpleria.BitFlow.StateProviders;
     table: "global::Xpleria.BitFlow.EFCore.IEntityTable<TKey, TEntity>",
     receiver: "global::Xpleria.BitFlow.Receivers.IDataReceiver<TDataType>",
     stateProvider: "global::Xpleria.BitFlow.StateProviders.IStateProvider<TDataType>")]
-public abstract class DbProvider<TKey, TDataType, TEntity, TTable, TReceiver, TStateProvider>(IContainer container, ILogger<DbProvider<TKey, TDataType, TEntity, TTable, TReceiver, TStateProvider>> logger)
-    : DataProvider<TKey, TDataType, TReceiver, TStateProvider>(container, logger), IDbProvider<TKey, TDataType, TEntity>
+public abstract class DbProvider<TKey, TDataType, TEntity, TTable, TReceiver, TStateProvider>(IServiceProvider serviceProvider, ILogger<DbProvider<TKey, TDataType, TEntity, TTable, TReceiver, TStateProvider>> logger)
+    : DataProvider<TKey, TDataType, TReceiver, TStateProvider>(serviceProvider, logger), IDbProvider<TKey, TDataType, TEntity>
     where TKey : notnull
     where TEntity : class, IBaseEntity<TKey>
     where TDataType : class, IDataModel<TKey>
@@ -42,7 +42,7 @@ public abstract class DbProvider<TKey, TDataType, TEntity, TTable, TReceiver, TS
     where TReceiver : IDataReceiver<TDataType>
 {
     /// <summary>Gets the entity table.</summary>
-    protected TTable EntityTable => this.Container.GetInstance<TTable>();
+    protected TTable EntityTable => this.ServiceProvider.GetRequiredService<TTable>();
 
     /// <inheritdoc/>
     public override async Task<TKey> AddAsync(TDataType model, CancellationToken cancellationToken = default) =>
