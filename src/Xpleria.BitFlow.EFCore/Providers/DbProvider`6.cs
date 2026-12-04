@@ -214,7 +214,7 @@ public abstract class DbProvider<TKey, TDataType, TEntity, TTable, TReceiver, TS
         }
 
         var deletedObject = this.Map(entity);
-        await this.EntityTable.DeleteAsync(id, softDelete: false, includeRelatedEntities: false, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await this.EntityTable.DeleteAsync(id, softDelete: this.EntityTable.TableConfig.SoftDelete, includeRelatedEntities: false, cancellationToken: cancellationToken).ConfigureAwait(false);
         var deleted = await this.EntityTable.SaveChangesAsync(cancellationToken).ConfigureAwait(false) > 0;
         if (deleted)
         {
