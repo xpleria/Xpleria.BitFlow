@@ -35,9 +35,9 @@ its verification ran; record the evidence in `0030-quality-roadmap-progress.md`.
 
 ## Phase 3 — coverage (`test/provider-coverage`)
 
-- [ ] `DbProvider` end-to-end against SQLite (add, add range, get, get all, update, delete, receivers, state provider).
-- [ ] `FileDataProvider`, `GenericMemoryDataProvider`, EF Core DI extensions.
-- [ ] Gate + coverage ≥ 75 % lines on `Xpleria.BitFlow` and `Xpleria.BitFlow.EFCore`.
+- [x] `DbProvider` end-to-end against SQLite (add, add range, get, get all, update, delete, receivers, state provider).
+- [x] `FileDataProvider`, `GenericMemoryDataProvider`, EF Core DI extensions.
+- [x] Gate + coverage ≥ 75 % lines on `Xpleria.BitFlow` and `Xpleria.BitFlow.EFCore`.
 
 ## Phase 4 — query API (`feature/query-options`)
 

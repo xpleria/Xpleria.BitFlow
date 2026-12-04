@@ -8,6 +8,7 @@ namespace Xpleria.BitFlow.Providers;
 
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -112,12 +113,12 @@ public abstract class FileDataProvider<TKey, TDataType, TReceiver, TDataStore, T
         async () =>
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (!await this.DeleteInternalAsync(id, cancellationToken).ConfigureAwait(false))
-            {
-                return false;
-            }
 
-            return await this.DeleteFileInternalAsync(id, cancellationToken).ConfigureAwait(false);
+            // The model folder is located through the stored model, so the files go first: once
+            // DeleteInternalAsync has removed the model, its folder can no longer be found. A missing
+            // folder does not block removing the model itself.
+            _ = await this.DeleteFileInternalAsync(id, cancellationToken).ConfigureAwait(false);
+            return await this.DeleteInternalAsync(id, cancellationToken).ConfigureAwait(false);
         },
         cancellationToken).ConfigureAwait(false);
 
@@ -283,27 +284,29 @@ public abstract class FileDataProvider<TKey, TDataType, TReceiver, TDataStore, T
     protected virtual bool TryParseKey(string keyString, out TKey? id)
     {
         id = default;
-        switch (id)
+
+        // Dispatch on the key type, not on the value: default(TKey) is null for string keys,
+        // so a pattern match on the value can never select the string branch.
+        if (typeof(TKey) == typeof(int))
         {
-            case int:
-                if (int.TryParse(keyString, out var intValue))
-                {
-                    id = (TKey)Convert.ChangeType(intValue, typeof(TKey));
-                    return true;
-                }
-
-                break;
-            case Guid:
-                if (Guid.TryParse(keyString, out var guidValue))
-                {
-                    id = (TKey)Convert.ChangeType(guidValue, typeof(TKey));
-                    return true;
-                }
-
-                break;
-            case string:
-                id = (TKey)Convert.ChangeType(keyString, typeof(TKey));
-                break;
+            if (int.TryParse(keyString, NumberStyles.Integer, CultureInfo.InvariantCulture, out var intValue))
+            {
+                id = (TKey)(object)intValue;
+                return true;
+            }
+        }
+        else if (typeof(TKey) == typeof(Guid))
+        {
+            if (Guid.TryParse(keyString, out var guidValue))
+            {
+                id = (TKey)(object)guidValue;
+                return true;
+            }
+        }
+        else if (typeof(TKey) == typeof(string))
+        {
+            id = (TKey)(object)keyString;
+            return true;
         }
 
         return false;

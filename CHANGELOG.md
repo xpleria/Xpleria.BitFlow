@@ -30,6 +30,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `EntityTable.GetAllAsync` with both `QueryOptions.Count` and `QueryOptions.Predicate` returned
   fewer than `Count` matches: the limit was applied before the predicate. The limit now counts
   matching entities.
+- `FileDataProvider.DeleteAsync` left the model's folder on disk and returned `false`: the
+  model was removed before its folder was located. Files are now removed first.
+- `FileDataProvider.TryParseKey` never succeeded for `string` keys.
 
 ### ⚠️ Target frameworks
 
