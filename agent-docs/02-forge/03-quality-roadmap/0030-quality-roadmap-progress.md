@@ -63,7 +63,39 @@ the v2 packages are marked legacy, not vulnerable). `Moq` stays on 4.20.72.
 
 ## Phase 3 — coverage
 
-Not started.
+**Status: done** (branch `test/provider-coverage`). Tests written by a subagent against
+the existing API (no `src/` edits), then reviewed, the two defects they exposed fixed here,
+and the gate re-run here.
+
+| Assembly (net10.0, coverlet) | Before | After |
+| --- | --- | --- |
+| `Xpleria.BitFlow` | 250/473 lines = 52.9 % (branch 48.0 %) | 436/476 = **91.6 %** (branch 85.6 %) |
+| `Xpleria.BitFlow.EFCore` | 134/245 = 54.7 % (branch 45.9 %) | 237/245 = **96.7 %** (branch 88.3 %) |
+
+Per class: `FileDataProvider` 0 → 108/110, `GenericMemoryDataProvider` 0 → 52/52,
+`DbProvider` 52 → 95/95, `EntityTable` 57 → 75/80, EF Core DI extensions 0 → 12/12,
+`ModelBuilderExtension` 15 → 28/28, `Entity`/`Entity<TKey>` 0 → 17/17.
+
+New files: `FileDataProviderTests`, `GenericMemoryDataProviderTests`,
+`MemoryReadOnlyDataProviderTests`, `EntityTableBehaviourTests`, `DbProviderBehaviourTests`,
+`EntityBaseClassTests`, `ModelBuilderExtensionBehaviourTests`,
+`ServiceCollectionServiceExtensionsTests` (111 tests; total 139).
+
+Defects found and fixed (each test failed on the unfixed code — re-run here: 2 failed):
+
+| Defect | Test | Fix |
+| --- | --- | --- |
+| D1 `FileDataProvider.DeleteAsync` removed the model before locating its folder (the folder is found through the stored model), so it returned `false` and left the folder on disk. | `DeleteAsync_ExistingModel_RemovesModelAndItsFolder` | Delete the files first, then the model; a missing folder no longer blocks removing the model. |
+| D2 `FileDataProvider.TryParseKey` never succeeded for `string` keys (`switch` on `default(TKey)`, which is `null`). | `TryParseKey_StringKey_ReturnsTheText` | Dispatch on `typeof(TKey)`; invariant-culture `int` parsing. |
+
+Not reproduced, therefore not claimed: `MemoryReadOnlyDataProvider.ExecuteQueryAsync`
+runs the query delegate under the state lock but enumerates its lazy result after the
+lock is released. The subagent's probe test passed on the current code, so it was
+deleted rather than kept as a skipped test; the method is rewritten in Phase 4 to
+materialise inside the lock.
+
+Gate: clean Windows Release build 0/0; 139/139 on net8.0 and net10.0 (0 skipped); Linux
+pipeline step 0/0, 139/139 on both.
 
 ## Phase 4 — query API
 
