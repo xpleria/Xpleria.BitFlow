@@ -62,14 +62,10 @@ public abstract class EntityTable<TKey, TEntity, TDbContext>(IServiceProvider se
     }
 
     /// <inheritdoc/>
-    public virtual IQueryable<TEntity> AsQueryable(bool includeRelatedEntities = false)
-    {
-        var dbSet = this.GetDbContext().Set<TEntity>();
-        return includeRelatedEntities ? this.Include(dbSet) : dbSet;
-    }
+    public virtual IQueryable<TEntity> AsQueryable(QueryOptions<TEntity>? options = null) => this.Compose(options, defaultOrder: false);
 
     /// <inheritdoc/>
-    public virtual async Task DeleteAsync(TKey id, bool softDelete = true, bool includeRelatedEntities = false, CancellationToken cancellationToken = default)
+    public virtual async Task DeleteAsync(TKey id, bool softDelete = true, QueryOptions<TEntity>? options = null, CancellationToken cancellationToken = default)
     {
         if (!this.TableConfig.DeleteAllowed)
         {
@@ -81,7 +77,7 @@ public abstract class EntityTable<TKey, TEntity, TDbContext>(IServiceProvider se
             .IgnoreQueryFilters()
             .SingleOrDefaultAsync(e => id.Equals(e.Id), cancellationToken)
             .ConfigureAwait(false);
-        if (entity is null || !await this.DeleteHookAsync(entity, softDelete, includeRelatedEntities, cancellationToken).ConfigureAwait(false))
+        if (entity is null || !await this.DeleteHookAsync(entity, softDelete, options, cancellationToken).ConfigureAwait(false))
         {
             this.Logger.LogError("The entity is either null or the delete hook returned false.");
             return;
@@ -102,42 +98,24 @@ public abstract class EntityTable<TKey, TEntity, TDbContext>(IServiceProvider se
         QueryOptions<TEntity>? options = null,
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
-        options ??= new QueryOptions<TEntity>();
-        IQueryable<TEntity> query = this.AsQueryable(options.IncludeRelatedEntities);
-        query = options.OrderBy?.Invoke(query) ?? query.OrderByDescending(entity => entity.LastUpdated);
-        if (options.LastUpdated is DateTime lastUpdated)
-        {
-            query = query.Where(entity => entity.LastUpdated > lastUpdated.ToUniversalTime());
-        }
-
-        // Without a predicate the limit can run in the database. With one, the predicate is a
-        // client-side delegate, so the limit has to count matches as they are yielded — taking
-        // the first Count rows and filtering them afterwards would return fewer than Count.
-        if (options.Count > 0 && options.Predicate is null)
-        {
-            query = query.Take(options.Count);
-        }
-
-        var yielded = 0;
+        // Predicate, ordering, Skip and Count are all part of the database query, so Count limits
+        // matching rows (the predicate is an expression and is translated to SQL).
+        var query = this.Compose(options, defaultOrder: true);
         await foreach (var entity in query.AsAsyncEnumerable().WithCancellation(cancellationToken).ConfigureAwait(false))
         {
-            if (options.Predicate is null || options.Predicate(entity))
-            {
-                yield return await this.GetHookAsync(entity, cancellationToken).ConfigureAwait(false);
-                if (options.Count > 0 && ++yielded >= options.Count)
-                {
-                    yield break;
-                }
-            }
+            yield return await this.GetHookAsync(entity, cancellationToken).ConfigureAwait(false);
         }
     }
 
     /// <inheritdoc/>
-    public virtual async Task<TEntity?> GetOneAsync(TKey id, bool includeRelatedEntities = false, CancellationToken cancellationToken = default)
+    public virtual async Task<TEntity?> GetOneAsync(TKey id, QueryOptions<TEntity>? options = null, CancellationToken cancellationToken = default)
     {
         try
         {
-            var entity = await this.AsQueryable(includeRelatedEntities)
+            var lookup = new QueryOptions<TEntity>(
+                IncludeRelatedEntities: options?.IncludeRelatedEntities ?? false,
+                AsNoTracking: options?.AsNoTracking ?? false);
+            var entity = await this.AsQueryable(lookup)
                 .SingleOrDefaultAsync(entity => entity.Id.Equals(id), cancellationToken)
                 .ConfigureAwait(false);
             return entity is null ? null : await this.GetHookAsync(entity, cancellationToken).ConfigureAwait(false);
@@ -166,7 +144,7 @@ public abstract class EntityTable<TKey, TEntity, TDbContext>(IServiceProvider se
     }
 
     /// <inheritdoc/>
-    public virtual async Task UpdateAsync(TEntity entity, bool includeRelatedEntities = false, CancellationToken cancellationToken = default)
+    public virtual async Task UpdateAsync(TEntity entity, QueryOptions<TEntity>? options = null, CancellationToken cancellationToken = default)
     {
         if (!this.TableConfig.UpdateAllowed)
         {
@@ -179,7 +157,9 @@ public abstract class EntityTable<TKey, TEntity, TDbContext>(IServiceProvider se
             return;
         }
 
-        var trackedEntity = await this.GetOneAsync(entity.Id, includeRelatedEntities, cancellationToken).ConfigureAwait(false);
+        // The stored entity must be tracked for the update to be saved, whatever the caller's options say.
+        var lookup = new QueryOptions<TEntity>(IncludeRelatedEntities: options?.IncludeRelatedEntities ?? false);
+        var trackedEntity = await this.GetOneAsync(entity.Id, lookup, cancellationToken).ConfigureAwait(false);
         if (trackedEntity is null)
         {
             this.Logger.LogError("The entity to be updated was not found in the database.");
@@ -195,7 +175,63 @@ public abstract class EntityTable<TKey, TEntity, TDbContext>(IServiceProvider se
         this.GetDbContext().Update(trackedEntity);
     }
 
-    /// <summary>Filters a query before execution.</summary>
+    /// <summary>Composes the options into a query, in the order documented on <see cref="QueryOptions{TEntity}"/>.</summary>
+    /// <param name="options">The query options; <see langword="null"/> means the whole set.</param>
+    /// <param name="defaultOrder">Whether to order by <c>LastUpdated</c> descending when the options give no ordering.</param>
+    /// <returns>The composed, unexecuted query.</returns>
+    protected virtual IQueryable<TEntity> Compose(QueryOptions<TEntity>? options, bool defaultOrder)
+    {
+        options ??= new QueryOptions<TEntity>();
+        IQueryable<TEntity> query = this.GetDbContext().Set<TEntity>();
+        if (options.IncludeRelatedEntities)
+        {
+            query = this.Include(query);
+        }
+
+        if (options.AsNoTracking)
+        {
+            query = query.AsNoTracking();
+        }
+
+        if (options.LastUpdated is DateTime lastUpdated)
+        {
+            var since = lastUpdated.ToUniversalTime();
+            query = query.Where(entity => entity.LastUpdated > since);
+        }
+
+        if (options.Predicate is not null)
+        {
+            query = query.Where(options.Predicate);
+        }
+
+        if (options.Query is not null)
+        {
+            query = options.Query(query);
+        }
+
+        if (options.OrderBy is not null)
+        {
+            query = options.OrderBy(query);
+        }
+        else if (defaultOrder && options.Query is null)
+        {
+            query = query.OrderByDescending(entity => entity.LastUpdated);
+        }
+
+        if (options.Skip > 0)
+        {
+            query = query.Skip(options.Skip);
+        }
+
+        if (options.Count > 0)
+        {
+            query = query.Take(options.Count);
+        }
+
+        return query;
+    }
+
+    /// <summary>Adds related entities to a query; called when <see cref="QueryOptions{TEntity}.IncludeRelatedEntities"/> is set.</summary>
     /// <param name="dbSet">The entity query to enrich.</param>
     /// <returns>The enriched query.</returns>
     protected virtual IQueryable<TEntity> Include(IQueryable<TEntity> dbSet) => dbSet;
@@ -219,10 +255,10 @@ public abstract class EntityTable<TKey, TEntity, TDbContext>(IServiceProvider se
     /// <summary>Called before deleting an entity.</summary>
     /// <param name="entity">The entity to delete.</param>
     /// <param name="softDelete">Whether the deletion is soft.</param>
-    /// <param name="includeRelatedEntities">Whether related entities are included.</param>
+    /// <param name="options">The options the caller passed to <see cref="DeleteAsync"/>, if any.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns><see langword="true"/> when the operation may proceed.</returns>
-    protected virtual Task<bool> DeleteHookAsync(TEntity entity, bool softDelete = true, bool includeRelatedEntities = false, CancellationToken cancellationToken = default) => Task.FromResult(true);
+    protected virtual Task<bool> DeleteHookAsync(TEntity entity, bool softDelete = true, QueryOptions<TEntity>? options = null, CancellationToken cancellationToken = default) => Task.FromResult(true);
 
     /// <summary>Transforms a retrieved entity before it is returned.</summary>
     /// <param name="entity">The retrieved entity.</param>

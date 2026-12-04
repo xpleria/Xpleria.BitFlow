@@ -28,20 +28,57 @@ public sealed class MemoryReadOnlyDataProviderTests
         var (provider, _) = Create();
         await provider.AddRangeAsync(new[] { new TestModel(1), new TestModel(2), new TestModel(3) });
 
-        var result = await ToListAsync(provider.ExecuteQueryAsync(items => items.Where(x => x.Id > 1)));
+        var result = await ToListAsync(provider.ExecuteQueryAsync(new DataQueryOptions<TestModel>(Query: items => items.Where(x => x.Id > 1))));
 
         result.Select(x => x.Id).OrderBy(id => id).ToList().ShouldBe(new[] { 2, 3 });
     }
 
     [Fact]
-    public async Task ExecuteQueryAsync_NullQuery_ReturnsNothing()
+    public async Task ExecuteQueryAsync_NoOptions_ReturnsEveryItem()
     {
         var (provider, _) = Create();
-        await provider.AddAsync(new TestModel(1));
+        await provider.AddRangeAsync(new[] { new TestModel(1), new TestModel(2) });
 
-        var result = await ToListAsync(provider.ExecuteQueryAsync(null));
+        var result = await ToListAsync(provider.ExecuteQueryAsync());
 
-        result.ShouldBeEmpty();
+        result.Count.ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task ExecuteQueryAsync_Predicate_FiltersItems()
+    {
+        var (provider, _) = Create();
+        await provider.AddRangeAsync(new[] { new TestModel(1), new TestModel(2), new TestModel(3) });
+
+        var result = await ToListAsync(provider.ExecuteQueryAsync(new DataQueryOptions<TestModel>(Predicate: x => x.Id != 2)));
+
+        result.Select(x => x.Id).OrderBy(id => id).ShouldBe(new[] { 1, 3 });
+    }
+
+    [Fact]
+    public async Task ExecuteQueryAsync_LazyQuery_IsMaterialisedBeforeTheFirstItemIsYielded()
+    {
+        // The query must run to completion inside the state gate; a lazy result enumerated after
+        // the gate is released could read the store while another call changes it.
+        var (provider, _) = Create();
+        await provider.AddRangeAsync(new[] { new TestModel(1), new TestModel(2), new TestModel(3) });
+        var visited = new List<int>();
+
+        var enumerator = provider.ExecuteQueryAsync(new DataQueryOptions<TestModel>(
+            Query: items => items.Select(x =>
+            {
+                visited.Add(x.Id);
+                return x;
+            }))).GetAsyncEnumerator();
+        try
+        {
+            (await enumerator.MoveNextAsync()).ShouldBeTrue();
+            visited.Count.ShouldBe(3);
+        }
+        finally
+        {
+            await enumerator.DisposeAsync();
+        }
     }
 
     [Fact]
@@ -55,13 +92,13 @@ public sealed class MemoryReadOnlyDataProviderTests
     }
 
     [Fact]
-    public async Task WhereAsync_WhenCancelled_Throws()
+    public async Task ExecuteQueryAsync_WhenCancelled_Throws()
     {
         var (provider, _) = Create();
         await provider.AddAsync(new TestModel(1));
         var cancelled = new CancellationToken(canceled: true);
 
-        await Should.ThrowAsync<OperationCanceledException>(() => ToListAsync(provider.WhereAsync(x => x.Id > 0, cancelled)));
+        await Should.ThrowAsync<OperationCanceledException>(() => ToListAsync(provider.ExecuteQueryAsync(new DataQueryOptions<TestModel>(Predicate: x => x.Id > 0), cancelled)));
     }
 
     [Fact]

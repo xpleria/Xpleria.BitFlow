@@ -6,10 +6,9 @@
 
 namespace Xpleria.BitFlow.EFCore.Providers;
 
-using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Threading;
+using Xpleria.BitFlow.EFCore.Config;
 using Xpleria.BitFlow.Providers;
 
 /// <summary>
@@ -20,11 +19,10 @@ using Xpleria.BitFlow.Providers;
 public interface IDbProvider<TKey, TEntity> : IDataProvider<TKey, TEntity>
 {
     /// <summary>
-    /// Executes the given query and returns an enumerable of the result.
+    /// Runs an entity query in the database and streams the results.
     /// </summary>
-    /// <param name="query">A function that executes the query.</param>
+    /// <param name="options">The entity query; see <see cref="QueryOptions{TEntity}"/> for the composition order.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>An <see cref="IEnumerable{TDataType}"/> that contains elements from the
-    /// data set that is a result of the executed query.</returns>
-    IAsyncEnumerable<TEntity> ExecuteQueryAsync(Func<IQueryable<TEntity>, IQueryable<TEntity>> query, CancellationToken cancellationToken = default);
+    /// <returns>The matching entities, streamed.</returns>
+    IAsyncEnumerable<TEntity> ExecuteQueryAsync(QueryOptions<TEntity> options, CancellationToken cancellationToken = default);
 }

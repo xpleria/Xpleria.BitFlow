@@ -6,7 +6,6 @@
 
 namespace Xpleria.BitFlow.Providers;
 
-using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -35,12 +34,12 @@ public interface IReadOnlyDataProvider<TKey, TDataType>
     Task<int> AddRangeAsync(IEnumerable<TDataType> dataObjects, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Executes the given query asynchronously and returns a streaming result.
+    /// Queries the data models asynchronously and returns a streaming result.
     /// </summary>
-    /// <param name="query">A function that transforms the query.</param>
+    /// <param name="options">The filter and query to apply; <see langword="null"/> returns every model.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>An asynchronous enumerable of the query result.</returns>
-    IAsyncEnumerable<TDataType> ExecuteQueryAsync(Func<IEnumerable<TDataType>, IEnumerable<TDataType>> query, CancellationToken cancellationToken = default);
+    IAsyncEnumerable<TDataType> ExecuteQueryAsync(DataQueryOptions<TDataType>? options = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Gets all data entries asynchronously.
@@ -48,13 +47,5 @@ public interface IReadOnlyDataProvider<TKey, TDataType>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>An asynchronous enumerable of all data entries.</returns>
     IAsyncEnumerable<TDataType> GetAllAsync(CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Filters a sequence of values based on a predicate asynchronously.
-    /// </summary>
-    /// <param name="predicate">A function to test each element for a condition.</param>
-    /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>The filtered query result.</returns>
-    IAsyncEnumerable<TDataType> WhereAsync(Func<TDataType, bool> predicate, CancellationToken cancellationToken = default);
 }
 

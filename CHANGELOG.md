@@ -19,6 +19,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   success — and `DbProvider.UpdateAsync` notified receivers of values that were never stored.
   Overrides of the hook are unaffected.
 
+### ⚠️ BREAKING CHANGES — query API (overload-options refactor)
+
+See `docs/04-data-provider-model/` for the full composition order.
+
+- `QueryOptions<TEntity>.Predicate` is now `Expression<Func<TEntity, bool>>` and runs in the
+  database, before `Skip`/`Count`. Lambdas at the call site compile unchanged; a stored
+  `Func<TEntity, bool>` must become an expression. Predicates EF Core cannot translate now
+  throw instead of silently filtering in memory.
+- `QueryOptions<TEntity>` gains `Skip`, `AsNoTracking` (default `false`) and `Query`
+  (free-form `IQueryable` composition).
+- `IEntityTable`: `AsQueryable`, `GetOneAsync`, `UpdateAsync`, `DeleteAsync` (and the protected
+  `DeleteHookAsync`) take `QueryOptions<TEntity>? options` instead of
+  `bool includeRelatedEntities`. Migration: `includeRelatedEntities: true` →
+  `new QueryOptions<TEntity>(IncludeRelatedEntities: true)`. `AsQueryable(options)` now
+  applies every option.
+- `IReadOnlyDataProvider`: `ExecuteQueryAsync(Func<IEnumerable<T>, IEnumerable<T>>)` and
+  `WhereAsync(Func<T, bool>)` are replaced by
+  `ExecuteQueryAsync(DataQueryOptions<TDataType>? options = null, …)`.
+  `WhereAsync(p)` → `ExecuteQueryAsync(new DataQueryOptions<T>(Predicate: p))`;
+  `ExecuteQueryAsync(q)` → `ExecuteQueryAsync(new DataQueryOptions<T>(Query: q))`.
+  `MemoryReadOnlyDataProvider` with no options now returns every item (a `null` query used
+  to return nothing).
+- `IDbProvider`: `ExecuteQueryAsync(Func<IQueryable<TEntity>, IQueryable<TEntity>>)` and
+  `WhereAsync(Func<TEntity, bool>)` are replaced by
+  `ExecuteQueryAsync(QueryOptions<TEntity> options, …)` (SQL; also runs the table's get
+  hook). `q => q.Where(...)` → `new QueryOptions<TEntity>(Predicate: ...)` or `Query: q => ...`.
+
 ### Added
 
 - `ITableConfig.SoftDelete` (default interface member, `false`) and the optional `softDelete`
@@ -33,6 +60,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `FileDataProvider.DeleteAsync` left the model's folder on disk and returned `false`: the
   model was removed before its folder was located. Files are now removed first.
 - `FileDataProvider.TryParseKey` never succeeded for `string` keys.
+- `MemoryReadOnlyDataProvider.ExecuteQueryAsync` enumerated a lazy query result after
+  releasing the state-provider gate; the result is now materialised inside it.
+- `DbProvider`'s data-model `ExecuteQueryAsync` streams when no `Query` is given instead of
+  buffering every model first.
 
 ### ⚠️ Target frameworks
 

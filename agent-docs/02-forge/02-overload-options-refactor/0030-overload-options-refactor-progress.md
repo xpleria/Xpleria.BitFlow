@@ -1,9 +1,53 @@
 # Overload Options Refactor — Progress Tracker
 
-No work items from `0020-overload-options-refactor-plan.md` have been started or completed. This file is created
-empty of completed work, as a tracking skeleton to be updated in place as checkboxes
-in `0020-overload-options-refactor-plan.md` close. Do not mark anything done here without a corresponding `grep`/
-build verification, per `agent-docs/AGENTS.md`'s "Verifying done claims" section.
+**Done — executed as Phase 4 of `../03-quality-roadmap/` (branch `feature/query-options`, 2026-12-04); results in `../03-quality-roadmap/0030-quality-roadmap-progress.md`.**
+The decisions recorded under "Decisions taken before implementation" below were written
+before the code, as §2 of the plan requires. The sections after them are the historical
+state as of 2026-10-26 and are kept unchanged.
+
+
+---
+
+## Decisions taken before implementation (2026-12-04)
+
+Owner approval: quality roadmap Phases 0–4 (autonomous). These choices refine the
+playbook; each deviation from it is marked and reasoned so a reviewer can overturn it.
+
+1. **`Predicate` becomes `Expression<Func<TEntity, bool>>`** on `QueryOptions<TEntity>` and is
+   composed into the `IQueryable` before `Skip`/`Take`, so it runs in SQL (plan §2 asked for
+   an explicit choice). Source-compatible for lambda call sites; callers passing a stored
+   `Func<,>` must change. The Phase 1 count-while-yielding workaround is removed.
+2. **One options record everywhere on the entity side (playbook Option A):**
+   `AsQueryable`, `GetOneAsync`, `UpdateAsync`, `DeleteAsync` and `DeleteHookAsync` take
+   `QueryOptions<TEntity>? options` instead of `bool includeRelatedEntities`. `softDelete`
+   stays a named bool. Each member documents which properties it reads (`GetOneAsync`:
+   `IncludeRelatedEntities`, `AsNoTracking`; `UpdateAsync`: `IncludeRelatedEntities`;
+   `DeleteAsync`: passed to the hook only, as before).
+3. **`AsQueryable(options)` composes the whole record** (include, tracking, `LastUpdated`,
+   `Predicate`, `Query`, `OrderBy`, `Skip`, `Count`). `GetAllAsync` = `AsQueryable` plus the
+   default `LastUpdated`-descending order (applied only when neither `OrderBy` nor `Query`
+   is given) plus `GetHookAsync`, streamed.
+4. **Deviation — no separate `DbQueryOptions<TEntity, TDataType>`.** The playbook's record
+   carried a `Map = null!` delegate; the provider already owns `Map`, and a second record
+   would duplicate every `QueryOptions` property. Instead `QueryOptions<TEntity>` gains
+   `Query` (`Func<IQueryable<TEntity>, IQueryable<TEntity>>?`), `Skip` and `AsNoTracking`,
+   and `IDbProvider.ExecuteQueryAsync(QueryOptions<TEntity> options, …)` streams
+   `EntityTable.GetAllAsync(options)` through `Map`.
+5. **`AsNoTracking` defaults to `false`** (deviation from the plan's `true`): `true` would
+   silently stop persisting changes for callers that read through `GetAllAsync`, mutate and
+   save. Callers opt in. Write paths (`UpdateAsync`) always track.
+6. **Data-type side:** new `DataQueryOptions<TDataType>(Predicate, Query)` in
+   `Xpleria.BitFlow.Abstractions`; `IReadOnlyDataProvider` has one
+   `ExecuteQueryAsync(DataQueryOptions<TDataType>? options = null, …)` and no `WhereAsync`.
+   The entity-side `ExecuteQueryAsync` takes its options **without** a default, so
+   `provider.ExecuteQueryAsync()` is never ambiguous.
+7. **In-memory paths on `DbProvider`:** the data-type `ExecuteQueryAsync` cannot reach SQL
+   (it filters mapped DTOs). It now streams when only `Predicate` is set and buffers only
+   when a `Query` delegate needs the whole sequence; both are documented as in-memory, with
+   the entity-side overload as the SQL path. Removing it would break the
+   `IReadOnlyDataProvider` contract every provider shares.
+8. **`MemoryReadOnlyDataProvider.ExecuteQueryAsync` materialises inside the state lock**
+   (the delegate's lazy result was enumerated after the lock was released).
 
 ---
 

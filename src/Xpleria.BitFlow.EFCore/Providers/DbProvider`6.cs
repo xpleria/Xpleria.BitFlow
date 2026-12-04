@@ -16,6 +16,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Xpleria.BitFlow;
+using Xpleria.BitFlow.EFCore.Config;
 using Xpleria.BitFlow.Providers;
 using Xpleria.BitFlow.Receivers;
 using Xpleria.BitFlow.SourceGeneration;
@@ -65,17 +66,38 @@ public abstract class DbProvider<TKey, TDataType, TEntity, TTable, TReceiver, TS
             cancellationToken).ConfigureAwait(false);
 
     /// <inheritdoc/>
-    public override async IAsyncEnumerable<TDataType> ExecuteQueryAsync(Func<IEnumerable<TDataType>, IEnumerable<TDataType>> query, [EnumeratorCancellation] CancellationToken cancellationToken = default)
+    /// <remarks>
+    /// Runs in memory over every mapped model: the options are delegates over data models, which
+    /// the database cannot see. With only <see cref="DataQueryOptions{TDataType}.Predicate"/> the
+    /// models are streamed; a <see cref="DataQueryOptions{TDataType}.Query"/> needs the whole
+    /// sequence and buffers it. Use the <see cref="QueryOptions{TEntity}"/> overload to filter in the database.
+    /// </remarks>
+    public override async IAsyncEnumerable<TDataType> ExecuteQueryAsync(DataQueryOptions<TDataType>? options = null, [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(query);
-        var results = new List<TDataType>();
-        await foreach (var item in this.GetAllAsync(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+        var all = this.GetAllAsync(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false);
+        if (options?.Query is null)
         {
-            results.Add(item);
+            await foreach (var item in all)
+            {
+                if (options?.Predicate is null || options.Predicate(item))
+                {
+                    yield return item;
+                }
+            }
+
+            yield break;
         }
 
-        var filtered = query(results.AsEnumerable());
-        foreach (var item in filtered)
+        var models = new List<TDataType>();
+        await foreach (var item in all)
+        {
+            if (options.Predicate is null || options.Predicate(item))
+            {
+                models.Add(item);
+            }
+        }
+
+        foreach (var item in options.Query(models))
         {
             cancellationToken.ThrowIfCancellationRequested();
             yield return item;
@@ -83,13 +105,13 @@ public abstract class DbProvider<TKey, TDataType, TEntity, TTable, TReceiver, TS
     }
 
     /// <inheritdoc/>
+    /// <remarks>Streams <see cref="IEntityTable{TKey, TEntity}.GetAllAsync"/> (so the table's get hook runs) through <see cref="Map(TEntity)"/>.</remarks>
     public async IAsyncEnumerable<TDataType> ExecuteQueryAsync(
-        Func<IQueryable<TEntity>, IQueryable<TEntity>> query,
+        QueryOptions<TEntity> options,
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(query);
-        var entities = query(this.EntityTable.AsQueryable());
-        await foreach (var entity in entities.AsAsyncEnumerable().WithCancellation(cancellationToken).ConfigureAwait(false))
+        ArgumentNullException.ThrowIfNull(options);
+        await foreach (var entity in this.EntityTable.GetAllAsync(options, cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
         {
             yield return this.Map(entity);
         }
@@ -119,32 +141,6 @@ public abstract class DbProvider<TKey, TDataType, TEntity, TTable, TReceiver, TS
         await this.StateProvider.ExecuteThreadSafeAsync(
             () => this.UpdateInternalAsync(dataObject, cancellationToken),
             cancellationToken).ConfigureAwait(false);
-
-    /// <inheritdoc/>
-    public override async IAsyncEnumerable<TDataType> WhereAsync(Func<TDataType, bool> predicate, [EnumeratorCancellation] CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(predicate);
-        await foreach (var item in this.GetAllAsync(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-        {
-            if (predicate(item))
-            {
-                yield return item;
-            }
-        }
-    }
-
-    /// <inheritdoc/>
-    public async IAsyncEnumerable<TDataType> WhereAsync(Func<TEntity, bool> predicate, [EnumeratorCancellation] CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(predicate);
-        await foreach (var entity in this.EntityTable.GetAllAsync(cancellationToken: cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-        {
-            if (predicate(entity))
-            {
-                yield return this.Map(entity);
-            }
-        }
-    }
 
     /// <inheritdoc/>
     public abstract TDataType Map(TEntity entity);
@@ -216,7 +212,7 @@ public abstract class DbProvider<TKey, TDataType, TEntity, TTable, TReceiver, TS
         }
 
         var deletedObject = this.Map(entity);
-        await this.EntityTable.DeleteAsync(id, softDelete: this.EntityTable.TableConfig.SoftDelete, includeRelatedEntities: false, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await this.EntityTable.DeleteAsync(id, softDelete: this.EntityTable.TableConfig.SoftDelete, cancellationToken: cancellationToken).ConfigureAwait(false);
         var deleted = await this.EntityTable.SaveChangesAsync(cancellationToken).ConfigureAwait(false) > 0;
         if (deleted)
         {
@@ -242,7 +238,7 @@ public abstract class DbProvider<TKey, TDataType, TEntity, TTable, TReceiver, TS
         }
 
         var entity = this.Map(dataObject);
-        await this.EntityTable.UpdateAsync(entity, includeRelatedEntities: false, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await this.EntityTable.UpdateAsync(entity, cancellationToken: cancellationToken).ConfigureAwait(false);
         var updated = await this.EntityTable.SaveChangesAsync(cancellationToken).ConfigureAwait(false) > 0;
         if (updated)
         {
