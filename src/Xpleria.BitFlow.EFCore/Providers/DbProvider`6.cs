@@ -28,6 +28,8 @@ using Xpleria.BitFlow.StateProviders;
 /// <typeparam name="TTable">The entity-table type.</typeparam>
 /// <typeparam name="TReceiver">The data-receiver type.</typeparam>
 /// <typeparam name="TStateProvider">The state-provider type.</typeparam>
+/// <param name="serviceProvider">The service provider that resolves the entity table, receivers and state provider.</param>
+/// <param name="logger">The logger.</param>
 [GenerateGenericArity(
     table: "global::Xpleria.BitFlow.EFCore.IEntityTable<TKey, TEntity>",
     receiver: "global::Xpleria.BitFlow.Receivers.IDataReceiver<TDataType>",
@@ -45,15 +47,15 @@ public abstract class DbProvider<TKey, TDataType, TEntity, TTable, TReceiver, TS
     protected TTable EntityTable => this.ServiceProvider.GetRequiredService<TTable>();
 
     /// <inheritdoc/>
-    public override async Task<TKey> AddAsync(TDataType model, CancellationToken cancellationToken = default) =>
+    public override async Task<TKey> AddAsync(TDataType dataObject, CancellationToken cancellationToken = default) =>
         await this.StateProvider.ExecuteThreadSafeAsync(
-            async () => (await this.AddInternalAsync(model, cancellationToken).ConfigureAwait(false)).Id,
+            async () => (await this.AddInternalAsync(dataObject, cancellationToken).ConfigureAwait(false)).Id,
             cancellationToken).ConfigureAwait(false);
 
     /// <inheritdoc/>
-    public override async Task<int> AddRangeAsync(IEnumerable<TDataType> models, CancellationToken cancellationToken = default) =>
+    public override async Task<int> AddRangeAsync(IEnumerable<TDataType> dataObjects, CancellationToken cancellationToken = default) =>
         await this.StateProvider.ExecuteThreadSafeAsync(
-            () => this.AddRangeInternalAsync(models, cancellationToken),
+            () => this.AddRangeInternalAsync(dataObjects, cancellationToken),
             cancellationToken).ConfigureAwait(false);
 
     /// <inheritdoc/>
@@ -113,9 +115,9 @@ public abstract class DbProvider<TKey, TDataType, TEntity, TTable, TReceiver, TS
             cancellationToken).ConfigureAwait(false);
 
     /// <inheritdoc/>
-    public override async Task<bool> UpdateAsync(TDataType model, CancellationToken cancellationToken = default) =>
+    public override async Task<bool> UpdateAsync(TDataType dataObject, CancellationToken cancellationToken = default) =>
         await this.StateProvider.ExecuteThreadSafeAsync(
-            () => this.UpdateInternalAsync(model, cancellationToken),
+            () => this.UpdateInternalAsync(dataObject, cancellationToken),
             cancellationToken).ConfigureAwait(false);
 
     /// <inheritdoc/>

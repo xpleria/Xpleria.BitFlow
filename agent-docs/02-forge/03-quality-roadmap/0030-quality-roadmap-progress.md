@@ -43,7 +43,23 @@ in `sdk:10.0` 0/0, 28/28 on both. `CHANGELOG.md` `[Unreleased]` lists both behav
 
 ## Phase 2 — frameworks and dependencies
 
-Not started.
+**Status: done** (branch `chore/lts-targets-and-cpm`).
+
+| Item | Result |
+| --- | --- |
+| LTS-only targets | `build/common.prod.props` → `net6.0;net8.0;net10.0`. Packed `.nupkg`s contain `lib/net6.0`, `lib/net8.0`, `lib/net10.0`. A throwaway `net7.0;net9.0` consumer built against `outputs/packages` resolved `lib/net6.0` (net7.0) and `lib/net8.0` (net9.0), 0 warnings. |
+| CPM | `Directory.Packages.props`, framework bands as conditional `ItemGroup`s; `grep 'Version=' src/*/*.csproj test/*/*.csproj` → none; `*PkgVer` properties removed from `build/*.props`. `global.json` (SDK 10.0.100, latestFeature). |
+| Versions | Latest patch per band from the NuGet flat-container API (EF Core 6.0.36 / 8.0.34 / 10.0.15; MySql.EFCore 8.0.31 / 10.0.12; Npgsql.EFCore 8.0.11 / 10.0.4). Extensions abstractions kept at `x.0.0` floors (deliberate — library consumers choose the patch). |
+| Pins | Removed every pin, restored, listed vulnerable+transitive: only `SQLitePCLRaw.lib.e_sqlite3` 2.1.2 (net6.0 band, GHSA-2m69-gcr7-jv3q high) reappeared. Kept that pin, dropped `System.Drawing.Common` (not in the MySql graph at all), `Npgsql`, `Microsoft.Data.SqlClient`, `Azure.Identity`, `Microsoft.Identity.Client`, `System.IdentityModel.Tokens.Jwt`. Final `dotnet list package --vulnerable --include-transitive` → no vulnerable packages in any project. |
+| Analyzers | StyleCop 1.2.0-beta.556 → 1.3.180 stable surfaced 21 real findings: SA1413 (1, generator), SA1600 on `QueryOptions` positional parameters, SA1611 on primary-constructor parameters of `EntityTable`/`DbProvider`, SA1315 parameter-name drift. All fixed in code, none suppressed. |
+| Test stack | Microsoft.NET.Test.Sdk 18.12.0, xunit 2.9.3, runner 3.1.5, Shouldly 4.3.0, ReportGenerator 5.6.2. |
+| Docs | `docs/07-build-and-versioning/` written (was a stub); README target list; CHANGELOG. |
+| Gate | Clean Windows Release build 0/0; tests 28/28 on net8.0 and net10.0; Linux pipeline step 0/0, 28/28 on both. |
+
+Not changed, on purpose: `Microsoft.VisualStudio.Threading.Analyzers` stays on 17.14.15 and
+`Microsoft.CodeAnalysis.CSharp` (generator host) on 4.14.0 — the generator must load in the
+compiler of whoever builds the repo; xunit stays on v2 (v3 migration is its own change,
+the v2 packages are marked legacy, not vulnerable). `Moq` stays on 4.20.72.
 
 ## Phase 3 — coverage
 

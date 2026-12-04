@@ -24,7 +24,7 @@
 - **Real-Time State & Synchronization**: Background queue processing and state provider hooks for coordinated updates via `AddQueueProcessor`.
 - **TypeScript Client Bindings**: Frontend DTOs, services, and state stores in `src/xpleria-bit-flow`.
 - **Extensible & DI-Ready**: Clean abstractions built on `Microsoft.Extensions.DependencyInjection` (`IServiceProvider` / `IServiceScopeFactory`); works with any compatible container.
-- **Multi-Targeting**: Targets **.NET 6.0**, **.NET 7.0**, **.NET 8.0**, **.NET 9.0**, and **.NET 10.0**.
+- **Multi-Targeting**: Explicitly targets the LTS releases — **.NET 6.0**, **.NET 8.0** and **.NET 10.0** (the database provider packages: .NET 8.0 and 10.0). Apps on .NET 7, 9 or 11 consume the nearest lower LTS build.
 
 ---
 

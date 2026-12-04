@@ -72,10 +72,10 @@ public abstract class ReadOnlyDataProvider<TKey, TDataType, TReceiver, TStatePro
     protected TStateProvider StateProvider { get; }
 
     /// <inheritdoc/>
-        public abstract Task<TKey> AddAsync(TDataType dataObject, CancellationToken cancellationToken = default);
+    public abstract Task<TKey> AddAsync(TDataType dataObject, CancellationToken cancellationToken = default);
 
-        /// <inheritdoc/>
-        public abstract Task<int> AddRangeAsync(IEnumerable<TDataType> dataObject, CancellationToken cancellationToken = default);
+    /// <inheritdoc/>
+    public abstract Task<int> AddRangeAsync(IEnumerable<TDataType> dataObjects, CancellationToken cancellationToken = default);
 
         /// <inheritdoc/>
             public abstract IAsyncEnumerable<TDataType> ExecuteQueryAsync(Func<IEnumerable<TDataType>, IEnumerable<TDataType>> query, CancellationToken cancellationToken = default);

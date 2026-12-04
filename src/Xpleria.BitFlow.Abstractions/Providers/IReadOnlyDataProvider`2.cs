@@ -29,10 +29,10 @@ public interface IReadOnlyDataProvider<TKey, TDataType>
     /// <summary>
     /// Adds a collection of items to the data source asynchronously.
     /// </summary>
-    /// <param name="dataObject">The list of data objects to be added.</param>
+    /// <param name="dataObjects">The data objects to be added.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The number of objects that were successfully added.</returns>
-    Task<int> AddRangeAsync(IEnumerable<TDataType> dataObject, CancellationToken cancellationToken = default);
+    Task<int> AddRangeAsync(IEnumerable<TDataType> dataObjects, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Executes the given query asynchronously and returns a streaming result.
