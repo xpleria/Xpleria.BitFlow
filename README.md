@@ -23,7 +23,7 @@
   - 🗄️ **SQL Server** (`Xpleria.BitFlow.EFCore.SqlServer`)
 - **Real-Time State & Synchronization**: Background queue processing and state provider hooks for coordinated updates via `AddQueueProcessor`.
 - **TypeScript Client Bindings**: Frontend DTOs, services, and state stores in `src/xpleria-bit-flow`.
-- **Extensible & DI-Ready**: Clean abstractions designed for `Microsoft.Extensions.DependencyInjection` and Lamar-based container integration.
+- **Extensible & DI-Ready**: Clean abstractions built on `Microsoft.Extensions.DependencyInjection` (`IServiceProvider` / `IServiceScopeFactory`); works with any compatible container.
 - **Multi-Targeting**: Targets **.NET 6.0**, **.NET 7.0**, **.NET 8.0**, **.NET 9.0**, and **.NET 10.0**.
 
 ---

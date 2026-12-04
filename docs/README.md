@@ -6,8 +6,8 @@ Every claim in a written page cites the file (and usually the line) it is verifi
 against. If a page describes something that doesn't exist yet, it belongs in
 `agent-docs/` (planning/in-flight work), not here.
 
-For in-flight planning, open design questions, and the two currently-active refactor
-topics (Lamar decoupling, overload-options collapse), see `agent-docs/README.md` —
+For in-flight planning, open design questions, and the currently-active topics
+(quality roadmap, overload-options collapse), see `agent-docs/README.md` —
 that folder is the working surface; this one is the settled record of what the code
 actually does today.
 
@@ -40,7 +40,7 @@ written, in the same commit that writes it. A topic marked "Stub" has only a
 | - | --- | --- | --- |
 | 01 | `01-architecture-overview` | Solution/project graph, the provider-hierarchy module map, the role of the Roslyn source generator (`Xpleria.BitFlow.SourceGenerators`) in producing lower-arity wrapper classes. The entry point for anyone new to the codebase. | Stub |
 | 02 | `02-async-implementation` | The async-top-to-bottom execution model: naming/signature conventions, the traced call chain from a public provider method through `StateProvider`'s locking to receiver notification, the EF Core / `EntityTable` / `AddQueueProcessor` async flows, and a best-practices audit (CancellationToken propagation, `ConfigureAwait`, disposal, analyzer enforcement). | Written |
-| 03 | `03-dependency-injection` | How the library resolves its own collaborators **today** — `Lamar.IContainer`, `GetInstance`/`GetAllInstances`, which classes hold the container and which only pass it through. Cross-links `agent-docs/02-forge/01-lamar-decoupling/` for the (not yet done) migration to `IServiceProvider`. | Stub |
+| 03 | `03-dependency-injection` | How the library resolves its own collaborators **today** — `IServiceProvider` (`GetRequiredService`/`GetServices`) and `IServiceScopeFactory`, which classes hold the provider and which only pass it through. Cross-links `agent-docs/01-lore/03-lamar-decoupling/` for the history of the move off Lamar. | Stub |
 | 04 | `04-data-provider-model` | The core abstractions (`IBaseModel`, `IDataModel<TKey>`, `IDataProvider`, `IReadOnlyDataProvider`), the provider/table API surface, `QueryOptions<TEntity>`, and the soft-delete query filter. Cross-links `agent-docs/02-forge/02-overload-options-refactor/` for the still-open overload families (`ExecuteQueryAsync`/`WhereAsync`, `includeRelatedEntities`). | Stub |
 | 05 | `05-ef-core-providers` | The four database-backend provider projects (SQLite, MySQL, PostgreSQL, SQL Server) — what each `IDbSelector` implementation actually configures, and why they stay synchronous (`DbContextOptionsBuilder` composition, no I/O). | Stub |
 | 06 | `06-typescript-client` | The `xpleria-bit-flow` TS package — DTOs, services, stores, and the SignalR hub dispatch pattern as it exists today (string-keyed methods, no `AbortSignal` yet). | Stub |

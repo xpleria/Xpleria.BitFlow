@@ -9,7 +9,7 @@ Instructions for AI agents working in this repository.
    (currently 0.2.0 — the async migration).
 2. Read root `docs/README.md` for the fact-checked, current-state documentation tree,
    and `agent-docs/README.md` for in-flight work. Two topics are **open** right now,
-   under `agent-docs/02-forge/`: Lamar decoupling and the overload-options refactor.
+   under `agent-docs/02-forge/`: the quality roadmap and the overload-options refactor.
    Don't assume either is finished because a playbook document exists for it —
    playbooks describe a plan, not a completed state. Verify against source with the
    grep commands in each topic's own doc before relying on a status claim, including
@@ -67,7 +67,7 @@ not by reading the planning documents' own prose. Before trusting or updating th
 re-run the equivalent check rather than carrying a stale claim forward:
 
 ```bash
-# Lamar decoupling
+# Lamar decoupling (done — must stay at 0 hits)
 grep -rln "Lamar\|IContainer" --include=*.cs src/ | grep -v '/obj/'
 
 # Overload collapse
@@ -76,3 +76,16 @@ grep -rn "ExecuteQueryAsync\|WhereAsync" --include=*.cs \
   src/Xpleria.BitFlow/Providers/MemoryReadOnlyDataProvider*.cs
 grep -n "includeRelatedEntities" src/Xpleria.BitFlow.EFCore/EntityTable*.cs
 ```
+
+## Build gate
+
+A change is green only when **both** pass:
+
+1. Windows: `dotnet build Xpleria.BitFlow.slnx -c Release` (warnings are errors in Release —
+   a Debug build is not evidence) and `dotnet test Xpleria.BitFlow.slnx -c Release --no-build`,
+   one result line per test target framework.
+2. Linux: the `Build and Test` step of `bitbucket-pipelines.yml` in its own image. The
+   filesystem there is case-sensitive, so a file-name casing mistake (`Directory.build.props`,
+   `BitFLow.csproj`) only shows up here. Bitbucket runs it on every push when the workspace
+   has build minutes; otherwise run the step's script in `mcr.microsoft.com/dotnet/sdk:10.0`
+   with Docker against a copy of the tracked tree.

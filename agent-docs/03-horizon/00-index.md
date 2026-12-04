@@ -18,5 +18,5 @@ this level.
 
 A topic moves `03-horizon/` → `02-forge/` when someone commits to actually staging a
 plan for it (at which point it gets a `playbook`/`plan`/`progress` file set, following
-`02-forge/01-lamar-decoupling/`'s pattern) — update this file's topic table when that
+`02-forge/03-quality-roadmap/`'s pattern) — update this file's topic table when that
 happens, don't leave a promoted topic listed here as still pending.

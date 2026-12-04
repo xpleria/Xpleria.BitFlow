@@ -5,15 +5,15 @@ table for how this folder's status should be kept current.
 
 ## Planned scope
 
-- How the library resolves its own collaborators **today**: `Lamar.IContainer`,
-  `container.GetInstance<T>()` / `container.GetAllInstances<T>()`.
-- Which classes hold the container directly (the three "root points" — see
-  `agent-docs/02-forge/01-lamar-decoupling/0010-lamar-decoupling-playbook.md` §0) versus which only
+- How the library resolves its own collaborators **today**: `IServiceProvider`
+  (`GetRequiredService<T>()` / `GetServices<T>()`) and, in `AddQueueProcessor`,
+  `IServiceScopeFactory` (one async scope per batch). Lamar was removed in PR #4.
+- Which classes hold the service provider directly (the three former "root points" — see
+  `agent-docs/01-lore/03-lamar-decoupling/0010-lamar-decoupling-playbook.md` §0) versus which only
   pass it through to a base constructor.
-- Explicitly **not** a design proposal — the target `IServiceProvider`-based design
-  belongs to `agent-docs/02-forge/01-lamar-decoupling/`, which is in-flight, not-yet-done work.
-  This folder documents the current (Lamar-coupled) state only; link to the agent-docs
-  topic for what's planned instead of restating it here.
+- Explicitly **not** a design history — how and why the move off Lamar was planned
+  lives in `agent-docs/01-lore/03-lamar-decoupling/`; this folder documents the
+  current `IServiceProvider`-based state only.
 
 ## Read order
 
