@@ -12,42 +12,31 @@
         <IsTestProject>true</IsTestProject>
     </PropertyGroup>
 
-    <PropertyGroup Label="Package versions used">
-        <coverletPkgVer>6.0.4</coverletPkgVer>
-        <MicrosoftNETTestSdkPkgVer>17.12.0</MicrosoftNETTestSdkPkgVer>
-        <xUnitPkgVer>2.9.2</xUnitPkgVer>
-        <xUnitRunnerPkgVer>2.8.2</xUnitRunnerPkgVer>
-        <ShouldlyPkgVer>4.2.1</ShouldlyPkgVer>
-        <MoqPkgVer>4.20.72</MoqPkgVer>
-        <ReportGeneratorPkgVer>5.4.7</ReportGeneratorPkgVer>
-        <JunitXmlTestLoggerPkgVer>8.1.0</JunitXmlTestLoggerPkgVer>
-    </PropertyGroup>
-
     <ItemGroup>
-		<PackageReference Include="coverlet.msbuild" Version="$(coverletPkgVer)">
+		<PackageReference Include="coverlet.msbuild">
 			<PrivateAssets>all</PrivateAssets>
 			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
 		</PackageReference>
 
-		<PackageReference Include="coverlet.collector" Version="$(coverletPkgVer)">
+		<PackageReference Include="coverlet.collector">
 			<PrivateAssets>all</PrivateAssets>
 			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
 		</PackageReference>
 
-		<PackageReference Include="Microsoft.NET.Test.Sdk" Version="$(MicrosoftNETTestSdkPkgVer)" />
+		<PackageReference Include="Microsoft.NET.Test.Sdk" />
 
-        <PackageReference Include="xunit" Version="$(xUnitPkgVer)" />
-        <PackageReference Include="xunit.runner.visualstudio" Version="$(xUnitRunnerPkgVer)">
+        <PackageReference Include="xunit" />
+        <PackageReference Include="xunit.runner.visualstudio">
             <PrivateAssets>all</PrivateAssets>
             <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
         </PackageReference>
 
-        <PackageReference Include="JunitXml.TestLogger" Version="$(JunitXmlTestLoggerPkgVer)" />
+        <PackageReference Include="JunitXml.TestLogger" />
 
-        <PackageReference Include="Shouldly" Version="$(ShouldlyPkgVer)" />
-        <PackageReference Include="Moq" Version="$(MoqPkgVer)" />
+        <PackageReference Include="Shouldly" />
+        <PackageReference Include="Moq" />
 
-        <PackageReference Include="ReportGenerator" Version="$(ReportGeneratorPkgVer)">
+        <PackageReference Include="ReportGenerator">
             <PrivateAssets>all</PrivateAssets>
             <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
         </PackageReference>

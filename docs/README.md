@@ -44,7 +44,7 @@ written, in the same commit that writes it. A topic marked "Stub" has only a
 | 04 | `04-data-provider-model` | The core abstractions (`IBaseModel`, `IDataModel<TKey>`, `IDataProvider`, `IReadOnlyDataProvider`), the provider/table API surface, `QueryOptions<TEntity>`, and the soft-delete query filter. Cross-links `agent-docs/02-forge/02-overload-options-refactor/` for the still-open overload families (`ExecuteQueryAsync`/`WhereAsync`, `includeRelatedEntities`). | Stub |
 | 05 | `05-ef-core-providers` | The four database-backend provider projects (SQLite, MySQL, PostgreSQL, SQL Server) — what each `IDbSelector` implementation actually configures, and why they stay synchronous (`DbContextOptionsBuilder` composition, no I/O). | Stub |
 | 06 | `06-typescript-client` | The `xpleria-bit-flow` TS package — DTOs, services, stores, and the SignalR hub dispatch pattern as it exists today (string-keyed methods, no `AbortSignal` yet). | Stub |
-| 07 | `07-build-and-versioning` | Multi-targeting (`net6.0`–`net10.0`), the `build/common*.props` chain, analyzer/warnings-as-errors configuration, package versioning and the changelog process. | Stub |
+| 07 | `07-build-and-versioning` | LTS-only multi-targeting (`net6.0`/`net8.0`/`net10.0`), Central Package Management and security pins, the `build/common*.props` chain, analyzer/warnings-as-errors configuration, package versioning, CI. | Written (2026-12-04) |
 | 08 | `08-testing` | The unit test project's actual structure and coverage — what `AsyncMigrationRegressionTests.cs`, `ProviderAndStateTests.cs`, `SqliteEntityTableTests.cs`, etc. each assert, and where coverage is thin. | Stub |
 
 Re-derive this table's topic list, not just its Status column, if the project's shape

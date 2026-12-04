@@ -21,6 +21,9 @@ using Xpleria.BitFlow.EFCore.Config;
 /// <typeparam name="TKey">The entity key type.</typeparam>
 /// <typeparam name="TEntity">The entity type.</typeparam>
 /// <typeparam name="TDbContext">The EF Core context type.</typeparam>
+/// <param name="serviceProvider">The service provider that resolves <typeparamref name="TDbContext"/>.</param>
+/// <param name="logger">The logger.</param>
+/// <param name="tableConfig">The table configuration (permitted operations, soft delete).</param>
 public abstract class EntityTable<TKey, TEntity, TDbContext>(IServiceProvider serviceProvider, ILogger logger, ITableConfig tableConfig)
     : IEntityTable<TKey, TEntity>
     where TKey : notnull

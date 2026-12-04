@@ -34,9 +34,9 @@ public interface IAddQueueProcessor<TDataType>
     /// <summary>
     /// Enqueues an item to be added.
     /// </summary>
-    /// <param name="model">The data to be added.</param>
+    /// <param name="dataObject">The data to be added.</param>
     /// <exception cref="System.InvalidOperationException">Thrown when the queue has been flushed.</exception>
-    void EnqueueAdd(TDataType model);
+    void EnqueueAdd(TDataType dataObject);
 
     /// <summary>
     /// Flushes the add queue and completes it. No further items can be enqueued afterwards.

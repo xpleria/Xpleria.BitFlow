@@ -322,7 +322,7 @@ internal static class WrapperGenerator
                     i.ContainingType is null ||
                     SymbolEqualityComparer.Default.Equals(
                         i.ContainingType,
-                        symbol.ContainingType))
+                        symbol.ContainingType)),
         ];
     }
 

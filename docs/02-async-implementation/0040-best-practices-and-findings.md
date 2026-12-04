@@ -33,8 +33,8 @@
   `File.Move`, `Directory.Exists`, `Directory.Delete`) remain synchronous
   (`FileDataProvider`5.cs:186-188,204,209,327-329`). This is the one area the review
   explicitly asked to double check. **The documented rationale still holds**: as of
-  the .NET BCL surface used by this repo (net6.0–net10.0 multi-target, per
-  `build/common.props:48-66`), `System.IO.Directory` and `System.IO.File` have no
+  the .NET BCL surface used by this repo (net6.0/net8.0/net10.0 multi-target, per
+  `build/common.prod.props`), `System.IO.Directory` and `System.IO.File` have no
   async equivalents for `CreateDirectory`/`Move`/`Exists`/`Delete` — only stream I/O
   (`File.OpenRead`/`ReadAllTextAsync` etc., not used here) has async overloads.
   Wrapping a synchronous syscall in `Task.Run` moves the blocking call to a thread-pool

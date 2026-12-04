@@ -27,11 +27,11 @@ its verification ran; record the evidence in `0030-quality-roadmap-progress.md`.
 
 ## Phase 2 — frameworks and dependencies (`chore/lts-targets-and-cpm`)
 
-- [ ] Library TFMs `net6.0;net8.0;net10.0`; providers keep `net8.0;net10.0`.
-- [ ] `Directory.Packages.props` (CPM) with per-TFM conditional versions; no `Version=` in any `.csproj`.
-- [ ] Current patch of each package per TFM major; StyleCop 1.2 beta → stable; drop `System.Drawing.Common`.
-- [ ] Test stack upgrade.
-- [ ] Gate + `dotnet list package --vulnerable --include-transitive` empty.
+- [x] Library TFMs `net6.0;net8.0;net10.0`; providers keep `net8.0;net10.0`.
+- [x] `Directory.Packages.props` (CPM) with per-TFM conditional versions; no `Version=` in any `.csproj`.
+- [x] Current patch of each package per TFM major; StyleCop 1.2 beta → stable; drop `System.Drawing.Common`.
+- [x] Test stack upgrade.
+- [x] Gate + `dotnet list package --vulnerable --include-transitive` empty.
 
 ## Phase 3 — coverage (`test/provider-coverage`)
 

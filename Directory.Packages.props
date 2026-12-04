@@ -1,0 +1,87 @@
+<Project>
+	<!--
+		Central Package Management: every package version in the repository lives here.
+		Project files carry <PackageReference Include="..." /> without a Version.
+
+		Target-framework policy (owner ruling 2026-12-04): explicit targets are LTS only
+		(net6.0, net8.0, net10.0). Non-LTS runtimes use the nearest lower LTS asset
+		(net7.0 -> net6.0, net9.0 -> net8.0, net11.0 -> net10.0).
+
+		Framework-band packages (EF Core and its providers) follow the major of the target
+		framework and take that major's latest patch. Microsoft.Extensions.*.Abstractions in the
+		core library stay on the x.0.0 floor of each band so a library consumer is never forced
+		onto a newer patch than it chooses.
+	-->
+	<PropertyGroup>
+		<ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+	</PropertyGroup>
+
+	<!-- Analyzers and build-time tooling (every project, via build/common.props). -->
+	<ItemGroup>
+		<PackageVersion Include="Microsoft.CodeAnalysis.NetAnalyzers" Version="10.0.404" />
+		<PackageVersion Include="StyleCop.Analyzers" Version="1.3.180" />
+		<PackageVersion Include="Microsoft.VisualStudio.Threading.Analyzers" Version="17.14.15" />
+		<!-- Source generator host API. Stays on 4.x: the generator is loaded by the compiler of whoever builds this repo. -->
+		<PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="4.14.0" />
+	</ItemGroup>
+
+	<!-- net6.0 band -->
+	<ItemGroup Condition="'$(TargetFramework)' == 'net6.0'">
+		<PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="6.0.0" />
+		<PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="6.0.0" />
+		<PackageVersion Include="Microsoft.EntityFrameworkCore" Version="6.0.36" />
+		<PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="6.0.36" />
+	</ItemGroup>
+
+	<!-- net8.0 band -->
+	<ItemGroup Condition="'$(TargetFramework)' == 'net8.0'">
+		<PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="8.0.0" />
+		<PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="8.0.0" />
+		<PackageVersion Include="Microsoft.EntityFrameworkCore" Version="8.0.34" />
+		<PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="8.0.34" />
+		<PackageVersion Include="Microsoft.EntityFrameworkCore.SqlServer" Version="8.0.34" />
+		<PackageVersion Include="MySql.EntityFrameworkCore" Version="8.0.31" />
+		<PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="8.0.11" />
+		<!-- Test-only -->
+		<PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="8.0.1" />
+		<PackageVersion Include="Microsoft.EntityFrameworkCore.InMemory" Version="8.0.34" />
+	</ItemGroup>
+
+	<!-- net10.0 band -->
+	<ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
+		<PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.0" />
+		<PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.0" />
+		<PackageVersion Include="Microsoft.EntityFrameworkCore" Version="10.0.15" />
+		<PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.15" />
+		<PackageVersion Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.15" />
+		<PackageVersion Include="MySql.EntityFrameworkCore" Version="10.0.12" />
+		<PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
+		<!-- Test-only -->
+		<PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="10.0.15" />
+		<PackageVersion Include="Microsoft.EntityFrameworkCore.InMemory" Version="10.0.15" />
+	</ItemGroup>
+
+	<!--
+		Security pins: a direct reference that only raises a transitive version. Each one must
+		name the advisory it clears; delete it when the parent package no longer needs it.
+		Re-checked 2026-12-04 by removing every pin and running the NuGet vulnerability listing
+		(dotnet list package, vulnerable and transitive switches): only this one was still needed.
+	-->
+	<ItemGroup>
+		<!-- EF Core Sqlite 6.0.36 (net6.0) brings SQLitePCLRaw 2.1.2: GHSA-2m69-gcr7-jv3q (high). -->
+		<PackageVersion Include="SQLitePCLRaw.bundle_e_sqlite3" Version="2.1.14" />
+	</ItemGroup>
+
+	<!-- Test stack -->
+	<ItemGroup>
+		<PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+		<PackageVersion Include="xunit" Version="2.9.3" />
+		<PackageVersion Include="xunit.runner.visualstudio" Version="3.1.5" />
+		<PackageVersion Include="coverlet.msbuild" Version="6.0.4" />
+		<PackageVersion Include="coverlet.collector" Version="6.0.4" />
+		<PackageVersion Include="Shouldly" Version="4.3.0" />
+		<PackageVersion Include="Moq" Version="4.20.72" />
+		<PackageVersion Include="ReportGenerator" Version="5.6.2" />
+		<PackageVersion Include="JunitXml.TestLogger" Version="8.1.0" />
+	</ItemGroup>
+</Project>

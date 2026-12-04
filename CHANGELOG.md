@@ -31,8 +31,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   fewer than `Count` matches: the limit was applied before the predicate. The limit now counts
   matching entities.
 
+### ⚠️ Target frameworks
+
+- Explicit targets are now the LTS releases only: `net6.0;net8.0;net10.0` (was
+  `net6.0;net7.0;net8.0;net9.0;net10.0`). Apps on .NET 7 and .NET 9 keep working: NuGet
+  gives them the `net6.0` and `net8.0` builds respectively (verified with a consumer
+  project). The provider packages stay on `net8.0;net10.0`.
+
+### Changed
+
+- Parameter names aligned across the provider hierarchy (StyleCop SA1315):
+  `IReadOnlyDataProvider.AddRangeAsync(dataObjects, …)`, `IAddQueueProcessor.EnqueueAdd(dataObject)`,
+  `DbProvider.AddAsync/AddRangeAsync/UpdateAsync(dataObject(s), …)`. Only callers that pass
+  these arguments by name are affected.
+
 ### Build
 
+- Central Package Management (`Directory.Packages.props`); `global.json` pins the .NET 10 SDK band.
+- EF Core 6.0.36 / 8.0.34 / 10.0.15 and matching provider patches; StyleCop.Analyzers
+  1.3.180 (stable, was 1.2 beta); NetAnalyzers 10.0.404; Microsoft.NET.Test.Sdk 18.12.0,
+  xunit 2.9.3, xunit.runner.visualstudio 3.1.5, Shouldly 4.3.0.
+- Dropped direct references that only pinned transitive versions and are no longer needed
+  (`System.Drawing.Common`, `Npgsql`, `Microsoft.Data.SqlClient`, `Azure.Identity`,
+  `Microsoft.Identity.Client`, `System.IdentityModel.Tokens.Jwt`); the vulnerability scan is
+  clean without them. `SQLitePCLRaw.bundle_e_sqlite3` stays (net6.0: GHSA-2m69-gcr7-jv3q).
 - `Directory.Build.*` and every `Xpleria.BitFlow.*.csproj` renamed to their canonical casing, so
   the solution builds on case-sensitive filesystems.
 - `Microsoft.Data.SqlClient` 6.1.8 on net10.0 (transitive `System.Security.Cryptography.Pkcs`

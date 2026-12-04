@@ -2,7 +2,8 @@
 	<Import Project=".\common.props"/>
 
 	<PropertyGroup>
-		<TargetFrameworks>net6.0;net7.0;net8.0;net9.0;net10.0</TargetFrameworks>
+		<!-- LTS only (owner ruling 2026-12-04). net7.0/net9.0/net11.0 consumers resolve the nearest lower LTS asset. -->
+		<TargetFrameworks>net6.0;net8.0;net10.0</TargetFrameworks>
 		<OutputType>Library</OutputType>
 		<Version>0.2.0</Version>
 
