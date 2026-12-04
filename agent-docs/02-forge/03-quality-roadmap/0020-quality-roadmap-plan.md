@@ -18,12 +18,12 @@ its verification ran; record the evidence in `0030-quality-roadmap-progress.md`.
 
 ## Phase 1 — correctness (`fix/entity-table-correctness`)
 
-- [ ] C1 regression test (red) → fix → green.
-- [ ] C2 regression test (red) → fix → green (EntityTable and DbProvider level).
-- [ ] C3 regression test (red) → fix → green.
-- [ ] C4 regression test (red) → `ITableConfig.SoftDelete` → green.
-- [ ] CHANGELOG `[Unreleased]` entries for each behavioural change.
-- [ ] Gate.
+- [x] C1 regression test (red) → fix → green.
+- [x] C2 regression test (red) → fix → green (EntityTable and DbProvider level).
+- [x] C3 regression test (red) → fix → green.
+- [x] C4 regression test (red) → `ITableConfig.SoftDelete` → green.
+- [x] CHANGELOG `[Unreleased]` entries for each behavioural change.
+- [x] Gate.
 
 ## Phase 2 — frameworks and dependencies (`chore/lts-targets-and-cpm`)
 

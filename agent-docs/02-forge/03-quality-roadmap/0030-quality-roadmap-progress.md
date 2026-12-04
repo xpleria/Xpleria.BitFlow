@@ -24,7 +24,22 @@ Docker, against a copy of the tracked + untracked-not-ignored tree.
 
 ## Phase 1 — correctness
 
-Not started.
+**Status: done** (branch `fix/entity-table-correctness`). Tests in
+`test/Xpleria.BitFlow.UnitTests/EntityTableCorrectnessTests.cs`, against real SQLite.
+
+| Finding | Test(s) | Red before the fix | Fix |
+| --- | --- | --- | --- |
+| C1 | `GetAllAsync_WithCountAndPredicate_ReturnsCountMatchingEntities` | `result.Count` 1, expected 3 | `EntityTable.GetAllAsync`: `Take` only when there is no predicate; otherwise count matches while yielding. |
+| C2 | `UpdateAsync_WithDetachedEntity_PersistsIncomingValues`, `DbProvider_UpdateAsync_StoresTheValuesItNotifies` | stored `Name` stayed `"before"` | Default `UpdateHookAsync` copies scalar values with `Entry(tracked).CurrentValues.SetValues(incoming)`. |
+| C3 | `SaveChangesAsync_WhenTheDatabaseRejectsTheWrite_Throws`, `DbProvider_AddAsync_WhenTheDatabaseRejectsTheWrite_ThrowsTheDatabaseException` | no exception / `ApplicationException` | `SaveChangesAsync` logs and rethrows `DbUpdateException`. |
+| C4 | `DbProvider_DeleteAsync_WithSoftDeleteTable_MarksTheRowDeleted` (+ guard `…_ByDefault_RemovesTheRow`, green before and after) | row removed (`Sequence contains no elements`) | `ITableConfig.SoftDelete` (default-interface member, `false`), `TableConfig(..., softDelete)`, `DbProvider.DeleteInternalAsync` passes it through. |
+
+Red run: the six new defect tests failed on the unfixed code (`dotnet test -f net10.0 --filter
+FullyQualifiedName~EntityTableCorrectnessTests` → 6 failed, 1 passed) after only the
+`SoftDelete` API surface had been added so the file compiled.
+
+Gate: clean Windows Release build 0/0; tests 28/28 on net8.0 and net10.0; Linux pipeline step
+in `sdk:10.0` 0/0, 28/28 on both. `CHANGELOG.md` `[Unreleased]` lists both behavioural changes.
 
 ## Phase 2 — frameworks and dependencies
 

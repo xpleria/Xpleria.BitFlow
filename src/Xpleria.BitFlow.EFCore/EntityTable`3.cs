@@ -107,16 +107,24 @@ public abstract class EntityTable<TKey, TEntity, TDbContext>(IServiceProvider se
             query = query.Where(entity => entity.LastUpdated > lastUpdated.ToUniversalTime());
         }
 
-        if (options.Count > 0)
+        // Without a predicate the limit can run in the database. With one, the predicate is a
+        // client-side delegate, so the limit has to count matches as they are yielded — taking
+        // the first Count rows and filtering them afterwards would return fewer than Count.
+        if (options.Count > 0 && options.Predicate is null)
         {
             query = query.Take(options.Count);
         }
 
+        var yielded = 0;
         await foreach (var entity in query.AsAsyncEnumerable().WithCancellation(cancellationToken).ConfigureAwait(false))
         {
             if (options.Predicate is null || options.Predicate(entity))
             {
                 yield return await this.GetHookAsync(entity, cancellationToken).ConfigureAwait(false);
+                if (options.Count > 0 && ++yielded >= options.Count)
+                {
+                    yield break;
+                }
             }
         }
     }
@@ -145,16 +153,13 @@ public abstract class EntityTable<TKey, TEntity, TDbContext>(IServiceProvider se
         {
             return await this.GetDbContext().SaveChangesAsync(cancellationToken).ConfigureAwait(false);
         }
-        catch (DbUpdateConcurrencyException exception)
-        {
-            this.Logger.LogError(exception, "An exception occurred when saving the database context. {message}", exception.Message);
-        }
         catch (DbUpdateException exception)
         {
+            // Covers DbUpdateConcurrencyException too. Logged for context, then rethrown: a failed
+            // write must not be reported to the caller as "0 rows affected".
             this.Logger.LogError(exception, "An exception occurred when saving the database context. {message}", exception.Message);
+            throw;
         }
-
-        return 0;
     }
 
     /// <inheritdoc/>
@@ -223,9 +228,22 @@ public abstract class EntityTable<TKey, TEntity, TDbContext>(IServiceProvider se
     protected virtual Task<TEntity> GetHookAsync(TEntity entity, CancellationToken cancellationToken = default) => Task.FromResult(entity);
 
     /// <summary>Copies permitted values to the tracked entity before updating.</summary>
+    /// <remarks>
+    /// The default copies every scalar property of <paramref name="newEntity"/> onto
+    /// <paramref name="trackedEntity"/> (EF Core <c>CurrentValues.SetValues</c>). Override to copy
+    /// only permitted values, or return <see langword="false"/> to reject the update.
+    /// </remarks>
     /// <param name="trackedEntity">The entity tracked by the context.</param>
     /// <param name="newEntity">The incoming entity containing new values.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns><see langword="true"/> when the operation may proceed.</returns>
-    protected virtual Task<bool> UpdateHookAsync(TEntity trackedEntity, TEntity newEntity, CancellationToken cancellationToken = default) => Task.FromResult(true);
+    protected virtual Task<bool> UpdateHookAsync(TEntity trackedEntity, TEntity newEntity, CancellationToken cancellationToken = default)
+    {
+        if (!ReferenceEquals(trackedEntity, newEntity))
+        {
+            this.GetDbContext().Entry(trackedEntity).CurrentValues.SetValues(newEntity);
+        }
+
+        return Task.FromResult(true);
+    }
 }

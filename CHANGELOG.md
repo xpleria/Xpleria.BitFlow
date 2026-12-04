@@ -5,6 +5,40 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### ⚠️ Behavioural changes
+
+- `EntityTable.SaveChangesAsync` now **rethrows** `DbUpdateException` (including
+  `DbUpdateConcurrencyException`) after logging it. It previously returned `0`, so a failed
+  write looked like "nothing to save" and `DbProvider.AddAsync` replaced the cause with a bare
+  `ApplicationException`. Callers that relied on the `0` must catch `DbUpdateException`.
+- The default `EntityTable.UpdateHookAsync` now copies the incoming entity's scalar values onto
+  the tracked entity (`Entry(tracked).CurrentValues.SetValues(incoming)`). Previously the default
+  copied nothing, so `UpdateAsync` with a detached instance saved the old values while reporting
+  success — and `DbProvider.UpdateAsync` notified receivers of values that were never stored.
+  Overrides of the hook are unaffected.
+
+### Added
+
+- `ITableConfig.SoftDelete` (default interface member, `false`) and the optional `softDelete`
+  argument on `TableConfig`. When `true`, `DbProvider.DeleteAsync` marks the entity deleted
+  (`IsDeleted`) instead of removing the row. The default keeps the previous hard delete.
+
+### Fixed
+
+- `EntityTable.GetAllAsync` with both `QueryOptions.Count` and `QueryOptions.Predicate` returned
+  fewer than `Count` matches: the limit was applied before the predicate. The limit now counts
+  matching entities.
+
+### Build
+
+- `Directory.Build.*` and every `Xpleria.BitFlow.*.csproj` renamed to their canonical casing, so
+  the solution builds on case-sensitive filesystems.
+- `Microsoft.Data.SqlClient` 6.1.8 on net10.0 (transitive `System.Security.Cryptography.Pkcs`
+  9.0.21; clears GHSA-846f-f764-76mx and GHSA-2fmv-rv2c-59x7).
+- Pipeline moved to the .NET 10 SDK image; tests run on every target runtime.
+
 ## [0.2.0] - 2026-09-30
 
 ### ⚠️ BREAKING CHANGES
