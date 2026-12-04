@@ -41,7 +41,7 @@ its verification ran; record the evidence in `0030-quality-roadmap-progress.md`.
 
 ## Phase 4 — query API (`feature/query-options`)
 
-- [ ] Execute `02-overload-options-refactor/` plan.
-- [ ] `QueryOptions.Predicate` → `Expression<Func<TEntity,bool>>`, composed into SQL.
-- [ ] Remove the in-memory `DbProvider` query paths (or route them through SQL).
-- [ ] CHANGELOG breaking-change entries; gate.
+- [x] Execute `02-overload-options-refactor/` plan.
+- [x] `QueryOptions.Predicate` → `Expression<Func<TEntity,bool>>`, composed into SQL.
+- [x] Remove the in-memory `DbProvider` query paths (or route them through SQL). *Entity-side `WhereAsync` removed (SQL via `QueryOptions`); the data-model `ExecuteQueryAsync` stays in memory by necessity — see progress.*
+- [x] CHANGELOG breaking-change entries; gate.

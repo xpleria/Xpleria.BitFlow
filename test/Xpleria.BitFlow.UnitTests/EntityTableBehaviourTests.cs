@@ -116,10 +116,10 @@ public sealed class EntityTableBehaviourTests : IAsyncLifetime
     {
         var table = this.CreateTable(new TableConfig(deleteAllowed: true, updateAllowed: true));
 
-        table.AsQueryable(includeRelatedEntities: false);
+        table.AsQueryable(new QueryOptions<SqliteTestEntity>(IncludeRelatedEntities: false));
         table.IncludeCalls.ShouldBe(0);
 
-        table.AsQueryable(includeRelatedEntities: true);
+        table.AsQueryable(new QueryOptions<SqliteTestEntity>(IncludeRelatedEntities: true));
         table.IncludeCalls.ShouldBe(1);
     }
 
@@ -233,7 +233,7 @@ public sealed class EntityTableBehaviourTests : IAsyncLifetime
         var table = this.CreateTable(new TableConfig(deleteAllowed: true, updateAllowed: true));
         var id = await this.SeedAsync(table, "one");
 
-        await table.GetOneAsync(id, includeRelatedEntities: true);
+        await table.GetOneAsync(id, new QueryOptions<SqliteTestEntity>(IncludeRelatedEntities: true));
 
         table.IncludeCalls.ShouldBe(1);
     }
@@ -306,6 +306,97 @@ public sealed class EntityTableBehaviourTests : IAsyncLifetime
         (await table.GetOneAsync(id)).Name.ShouldBe("changed-in-place");
     }
 
+    [Fact]
+    public void AsQueryable_PredicateSkipAndCount_AreTranslatedToSql()
+    {
+        var table = this.CreateTable(new TableConfig(deleteAllowed: true, updateAllowed: true));
+
+        var sql = table.AsQueryable(new QueryOptions<SqliteTestEntity>(
+            Count: 2,
+            Skip: 1,
+            Predicate: e => e.Name == "even",
+            OrderBy: q => q.OrderBy(e => e.Name))).ToQueryString();
+
+        sql.ShouldContain("WHERE");
+        sql.ShouldContain("ORDER BY");
+        sql.ShouldContain("LIMIT");
+        sql.ShouldContain("OFFSET");
+    }
+
+    [Fact]
+    public async Task GetAllAsync_SkipAndCount_ReturnTheRequestedPage()
+    {
+        var table = this.CreateTable(new TableConfig(deleteAllowed: true, updateAllowed: true));
+        foreach (var name in new[] { "a", "b", "c", "d", "e" })
+        {
+            await this.SeedAsync(table, name);
+        }
+
+        var page = await ToListAsync(table.GetAllAsync(new QueryOptions<SqliteTestEntity>(
+            Count: 2,
+            Skip: 2,
+            OrderBy: q => q.OrderBy(e => e.Name))));
+
+        page.Select(e => e.Name).ShouldBe(new[] { "c", "d" });
+    }
+
+    [Fact]
+    public async Task GetAllAsync_QueryOption_ComposesAfterThePredicate()
+    {
+        var table = this.CreateTable(new TableConfig(deleteAllowed: true, updateAllowed: true));
+        foreach (var name in new[] { "keep-b", "keep-a", "drop" })
+        {
+            await this.SeedAsync(table, name);
+        }
+
+        var result = await ToListAsync(table.GetAllAsync(new QueryOptions<SqliteTestEntity>(
+            Predicate: e => e.Name.StartsWith("keep"),
+            Query: q => q.OrderBy(e => e.Name))));
+
+        result.Select(e => e.Name).ShouldBe(new[] { "keep-a", "keep-b" });
+    }
+
+    [Fact]
+    public async Task GetAllAsync_AsNoTracking_DoesNotTrackTheResults()
+    {
+        var table = this.CreateTable(new TableConfig(deleteAllowed: true, updateAllowed: true));
+        await this.SeedAsync(table, "one");
+        this.context.ChangeTracker.Clear();
+
+        var untracked = await ToListAsync(table.GetAllAsync(new QueryOptions<SqliteTestEntity>(AsNoTracking: true)));
+        this.context.ChangeTracker.Entries().ShouldBeEmpty();
+
+        var tracked = await ToListAsync(table.GetAllAsync());
+        untracked.ShouldHaveSingleItem();
+        this.context.Entry(tracked.Single()).State.ShouldBe(EntityState.Unchanged);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_AsNoTrackingOption_StillPersistsTheUpdate()
+    {
+        var table = this.CreateTable(new TableConfig(deleteAllowed: true, updateAllowed: true));
+        var id = await this.SeedAsync(table, "before");
+        this.context.ChangeTracker.Clear();
+
+        await table.UpdateAsync(new SqliteTestEntity { Id = id, Name = "after" }, new QueryOptions<SqliteTestEntity>(AsNoTracking: true));
+        (await table.SaveChangesAsync()).ShouldBe(1);
+
+        this.context.ChangeTracker.Clear();
+        (await table.GetOneAsync(id)).Name.ShouldBe("after");
+    }
+
+    [Fact]
+    public async Task DeleteAsync_Options_ArePassedToTheDeleteHook()
+    {
+        var table = this.CreateTable(new TableConfig(deleteAllowed: true, updateAllowed: true));
+        var id = await this.SeedAsync(table, "gone");
+        var options = new QueryOptions<SqliteTestEntity>(IncludeRelatedEntities: true);
+
+        await table.DeleteAsync(id, softDelete: false, options);
+
+        table.LastDeleteOptions.ShouldBeSameAs(options);
+    }
+
     private static async Task<List<T>> ToListAsync<T>(IAsyncEnumerable<T> source)
     {
         var list = new List<T>();
@@ -366,6 +457,8 @@ internal sealed class HookedSqliteTable : EntityTable<Guid, SqliteTestEntity, Sq
 
     public int IncludeCalls { get; private set; }
 
+    public QueryOptions<SqliteTestEntity> LastDeleteOptions { get; private set; }
+
     protected override IQueryable<SqliteTestEntity> Include(IQueryable<SqliteTestEntity> dbSet)
     {
         this.IncludeCalls++;
@@ -378,8 +471,11 @@ internal sealed class HookedSqliteTable : EntityTable<Guid, SqliteTestEntity, Sq
     protected override Task<IEnumerable<SqliteTestEntity>> AddRangeHookAsync(IEnumerable<SqliteTestEntity> entityList, CancellationToken cancellationToken) =>
         Task.FromResult(entityList.Where(this.AllowAdd));
 
-    protected override Task<bool> DeleteHookAsync(SqliteTestEntity entity, bool softDelete, bool includeRelatedEntities, CancellationToken cancellationToken) =>
-        Task.FromResult(this.AllowDelete(entity));
+    protected override Task<bool> DeleteHookAsync(SqliteTestEntity entity, bool softDelete, QueryOptions<SqliteTestEntity> options, CancellationToken cancellationToken)
+    {
+        this.LastDeleteOptions = options;
+        return Task.FromResult(this.AllowDelete(entity));
+    }
 
     protected override Task<SqliteTestEntity> GetHookAsync(SqliteTestEntity entity, CancellationToken cancellationToken) =>
         Task.FromResult(this.Transform(entity));

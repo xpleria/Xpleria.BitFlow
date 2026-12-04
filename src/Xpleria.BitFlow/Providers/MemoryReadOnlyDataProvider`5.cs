@@ -74,18 +74,29 @@ public class MemoryReadOnlyDataProvider<TKey, TDataType, TReceiver, TDataStore, 
     }
 
     /// <inheritdoc/>
-    public override async IAsyncEnumerable<TDataType> ExecuteQueryAsync(Func<IEnumerable<TDataType>, IEnumerable<TDataType>> query, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default)
+    /// <remarks>
+    /// The options run against a snapshot taken inside the state-provider gate: the result is
+    /// materialised before the gate is released, so a lazy <see cref="DataQueryOptions{TDataType}.Query"/>
+    /// never reads the store while another call is changing it.
+    /// </remarks>
+    public override async IAsyncEnumerable<TDataType> ExecuteQueryAsync(DataQueryOptions<TDataType>? options = null, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
-        if (query is null)
-        {
-            yield break;
-        }
-
         var result = await this.StateProvider.ExecuteThreadSafeAsync(
             async () =>
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                return query(this.DataStore.Values.AsEnumerable());
+                IEnumerable<TDataType> items = this.DataStore.Values;
+                if (options?.Predicate is not null)
+                {
+                    items = items.Where(options.Predicate);
+                }
+
+                if (options?.Query is not null)
+                {
+                    items = options.Query(items);
+                }
+
+                return items.ToList();
             },
             cancellationToken).ConfigureAwait(false);
 
@@ -100,16 +111,6 @@ public class MemoryReadOnlyDataProvider<TKey, TDataType, TReceiver, TDataStore, 
     public override async IAsyncEnumerable<TDataType> GetAllAsync([System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         foreach (var item in this.DataStore.Values.ToList())
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            yield return item;
-        }
-    }
-
-    /// <inheritdoc/>
-    public override async IAsyncEnumerable<TDataType> WhereAsync(Func<TDataType, bool> predicate, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default)
-    {
-        foreach (var item in this.DataStore.Values.ToList().Where(predicate))
         {
             cancellationToken.ThrowIfCancellationRequested();
             yield return item;

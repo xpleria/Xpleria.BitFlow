@@ -93,7 +93,7 @@ public class ProviderAndStateTests
         await provider.AddAsync(new TestModel(20));
 
         (await ToListAsync(provider.GetAllAsync())).Count.ShouldBe(2);
-        (await ToListAsync(provider.WhereAsync(x => x.Id > 10))).Single().Id.ShouldBe(20);
+        (await ToListAsync(provider.ExecuteQueryAsync(new DataQueryOptions<TestModel>(Predicate: x => x.Id > 10)))).Single().Id.ShouldBe(20);
         (await provider.AddRangeAsync(new[] { new TestModel(30), new TestModel(40) })).ShouldBe(2);
         (await ToListAsync(provider.GetAllAsync())).Count.ShouldBe(4);
     }

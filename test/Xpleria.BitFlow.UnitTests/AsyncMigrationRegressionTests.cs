@@ -108,7 +108,7 @@ public class AsyncMigrationRegressionTests
         await provider.AddAsync(new TestModel(10));
         await provider.AddAsync(new TestModel(20));
 
-        var result = await ToListAsync(provider.ExecuteQueryAsync(values => values.Where(m => m.Id > 10)));
+        var result = await ToListAsync(provider.ExecuteQueryAsync(new DataQueryOptions<TestModel>(Query: values => values.Where(m => m.Id > 10))));
 
         result.ShouldHaveSingleItem().Id.ShouldBe(20);
     }

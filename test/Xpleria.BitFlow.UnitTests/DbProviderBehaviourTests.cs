@@ -20,6 +20,7 @@ using Shouldly;
 using Xpleria.BitFlow.EFCore;
 using Xpleria.BitFlow.EFCore.Config;
 using Xpleria.BitFlow.EFCore.Providers;
+using Xpleria.BitFlow.Providers;
 using Xunit;
 
 /// <summary>
@@ -99,37 +100,58 @@ public sealed class DbProviderBehaviourTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task WhereAsync_ModelPredicate_ReturnsMatchingModels()
+    public async Task ExecuteQueryAsync_ModelPredicate_ReturnsMatchingModels()
     {
         var (provider, _, _) = this.CreateProvider(new TableConfig(deleteAllowed: true, updateAllowed: true));
         await provider.AddAsync(new NamedModel(Guid.NewGuid(), "keep"));
         await provider.AddAsync(new NamedModel(Guid.NewGuid(), "drop"));
         this.context.ChangeTracker.Clear();
 
-        var matches = await ToListAsync(provider.WhereAsync((NamedModel m) => m.Name == "keep"));
+        var matches = await ToListAsync(provider.ExecuteQueryAsync(new DataQueryOptions<NamedModel>(Predicate: m => m.Name == "keep")));
 
         matches.ShouldHaveSingleItem().Name.ShouldBe("keep");
     }
 
     [Fact]
-    public async Task WhereAsync_EntityPredicate_ReturnsMatchingMappedModels()
+    public async Task ExecuteQueryAsync_EntityPredicate_ReturnsMatchingMappedModels()
     {
         var (provider, _, _) = this.CreateProvider(new TableConfig(deleteAllowed: true, updateAllowed: true));
         await provider.AddAsync(new NamedModel(Guid.NewGuid(), "keep"));
         await provider.AddAsync(new NamedModel(Guid.NewGuid(), "drop"));
         this.context.ChangeTracker.Clear();
 
-        var matches = await ToListAsync(provider.WhereAsync((SqliteTestEntity e) => e.Name == "keep"));
+        var matches = await ToListAsync(provider.ExecuteQueryAsync(new QueryOptions<SqliteTestEntity>(Predicate: e => e.Name == "keep")));
 
         matches.ShouldHaveSingleItem().Name.ShouldBe("keep");
     }
 
     [Fact]
-    public async Task WhereAsync_NullPredicate_Throws()
+    public async Task ExecuteQueryAsync_NoModelOptions_ReturnsEveryModel()
     {
         var (provider, _, _) = this.CreateProvider(new TableConfig(deleteAllowed: true, updateAllowed: true));
+        await provider.AddAsync(new NamedModel(Guid.NewGuid(), "a"));
+        await provider.AddAsync(new NamedModel(Guid.NewGuid(), "b"));
+        this.context.ChangeTracker.Clear();
 
-        await Should.ThrowAsync<ArgumentNullException>(() => ToListAsync(provider.WhereAsync((Func<NamedModel, bool>)null)));
+        var results = await ToListAsync(provider.ExecuteQueryAsync());
+
+        results.Count.ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task ExecuteQueryAsync_ModelPredicateAndQuery_AppliesPredicateThenQuery()
+    {
+        var (provider, _, _) = this.CreateProvider(new TableConfig(deleteAllowed: true, updateAllowed: true));
+        await provider.AddAsync(new NamedModel(Guid.NewGuid(), "b"));
+        await provider.AddAsync(new NamedModel(Guid.NewGuid(), "a"));
+        await provider.AddAsync(new NamedModel(Guid.NewGuid(), "x"));
+        this.context.ChangeTracker.Clear();
+
+        var results = await ToListAsync(provider.ExecuteQueryAsync(new DataQueryOptions<NamedModel>(
+            Predicate: m => m.Name != "x",
+            Query: items => items.OrderBy(m => m.Name))));
+
+        results.Select(m => m.Name).ShouldBe(new[] { "a", "b" });
     }
 
     [Fact]
@@ -140,7 +162,7 @@ public sealed class DbProviderBehaviourTests : IAsyncLifetime
         await provider.AddAsync(new NamedModel(Guid.NewGuid(), "drop"));
         this.context.ChangeTracker.Clear();
 
-        var results = await ToListAsync(provider.ExecuteQueryAsync((IQueryable<SqliteTestEntity> q) => q.Where(e => e.Name == "keep")));
+        var results = await ToListAsync(provider.ExecuteQueryAsync(new QueryOptions<SqliteTestEntity>(Query: q => q.Where(e => e.Name == "keep"))));
 
         results.ShouldHaveSingleItem().Name.ShouldBe("keep");
     }
@@ -153,25 +175,17 @@ public sealed class DbProviderBehaviourTests : IAsyncLifetime
         await provider.AddAsync(new NamedModel(Guid.NewGuid(), "drop"));
         this.context.ChangeTracker.Clear();
 
-        var results = await ToListAsync(provider.ExecuteQueryAsync((IEnumerable<NamedModel> items) => items.Where(m => m.Name == "keep")));
+        var results = await ToListAsync(provider.ExecuteQueryAsync(new DataQueryOptions<NamedModel>(Query: items => items.Where(m => m.Name == "keep"))));
 
         results.ShouldHaveSingleItem().Name.ShouldBe("keep");
     }
 
     [Fact]
-    public async Task ExecuteQueryAsync_NullEntityQuery_Throws()
+    public async Task ExecuteQueryAsync_NullEntityOptions_Throws()
     {
         var (provider, _, _) = this.CreateProvider(new TableConfig(deleteAllowed: true, updateAllowed: true));
 
-        await Should.ThrowAsync<ArgumentNullException>(() => ToListAsync(provider.ExecuteQueryAsync((Func<IQueryable<SqliteTestEntity>, IQueryable<SqliteTestEntity>>)null)));
-    }
-
-    [Fact]
-    public async Task ExecuteQueryAsync_NullModelQuery_Throws()
-    {
-        var (provider, _, _) = this.CreateProvider(new TableConfig(deleteAllowed: true, updateAllowed: true));
-
-        await Should.ThrowAsync<ArgumentNullException>(() => ToListAsync(provider.ExecuteQueryAsync((Func<IEnumerable<NamedModel>, IEnumerable<NamedModel>>)null)));
+        await Should.ThrowAsync<ArgumentNullException>(() => ToListAsync(provider.ExecuteQueryAsync((QueryOptions<SqliteTestEntity>)null)));
     }
 
     [Fact]

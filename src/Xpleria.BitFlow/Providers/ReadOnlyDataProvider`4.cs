@@ -77,14 +77,11 @@ public abstract class ReadOnlyDataProvider<TKey, TDataType, TReceiver, TStatePro
     /// <inheritdoc/>
     public abstract Task<int> AddRangeAsync(IEnumerable<TDataType> dataObjects, CancellationToken cancellationToken = default);
 
-        /// <inheritdoc/>
-            public abstract IAsyncEnumerable<TDataType> ExecuteQueryAsync(Func<IEnumerable<TDataType>, IEnumerable<TDataType>> query, CancellationToken cancellationToken = default);
+    /// <inheritdoc/>
+    public abstract IAsyncEnumerable<TDataType> ExecuteQueryAsync(DataQueryOptions<TDataType>? options = null, CancellationToken cancellationToken = default);
 
-        /// <inheritdoc/>
-        public abstract IAsyncEnumerable<TDataType> GetAllAsync(CancellationToken cancellationToken = default);
-
-        /// <inheritdoc/>
-        public abstract IAsyncEnumerable<TDataType> WhereAsync(Func<TDataType, bool> predicate, CancellationToken cancellationToken = default);
+    /// <inheritdoc/>
+    public abstract IAsyncEnumerable<TDataType> GetAllAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// This method is called inside the state provider gate and is called only once.

@@ -15,7 +15,7 @@ Every method that returns `Task`, `Task<T>`, `ValueTask`, `ValueTask<T>`, or
   `src/Xpleria.BitFlow/Providers/DataProvider`4.cs:38`.
 - `Task` (no return value): `IReadOnlyStateProvider<TDataType>.AddedAsync` —
   `src/Xpleria.BitFlow/StateProviders/ReadOnlyStateProvider`1.cs:38`.
-- `IAsyncEnumerable<TDataType>`: `GetAllAsync`/`WhereAsync`/`ExecuteQueryAsync` —
+- `IAsyncEnumerable<TDataType>`: `GetAllAsync`/`ExecuteQueryAsync` (`WhereAsync` until Phase 4 of the quality roadmap) —
   `src/Xpleria.BitFlow.Abstractions/Providers/IReadOnlyDataProvider`2.cs:43,50,58`.
 - `ValueTask`/`ValueTask<T>`: `AddQueueProcessor<...>.DisposeAsync` returns
   `ValueTask` — `src/Xpleria.BitFlow/AddQueueProcessor`4.cs:93`.
@@ -59,7 +59,9 @@ sequence whose items should be observable before the whole operation completes �
 API" complaint (an old `IReadOnlyDataProvider`2.cs:43` signature of `Task<IEnumerable<TDataType>>
 ExecuteQueryAsync(Action<...>, ct)`) is **stale**: the live signature at
 `IReadOnlyDataProvider`2.cs:43` is
-`IAsyncEnumerable<TDataType> ExecuteQueryAsync(Func<IEnumerable<TDataType>, IEnumerable<TDataType>> query, CancellationToken cancellationToken = default)`,
+`IAsyncEnumerable<TDataType> ExecuteQueryAsync(Func<IEnumerable<TDataType>, IEnumerable<TDataType>> query, CancellationToken cancellationToken = default)`
+(since replaced by `ExecuteQueryAsync(DataQueryOptions<TDataType>? options = null, …)` — see
+`docs/04-data-provider-model/`),
 and the EF-specific `IDbProvider<TKey,TDataType,TEntity>.ExecuteQueryAsync`
 (`src/Xpleria.BitFlow.EFCore.Abstractions/Providers/IDbProvider`3.cs:30`) uses the same
 `IAsyncEnumerable<TDataType>` shape. The two abstractions are consistent today.

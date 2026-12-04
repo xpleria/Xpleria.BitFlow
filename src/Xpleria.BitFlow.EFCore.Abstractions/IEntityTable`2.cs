@@ -35,22 +35,22 @@ public interface IEntityTable<TKey, TEntity>
     /// <summary>Deletes an entity, either softly or permanently.</summary>
     /// <param name="id">The entity key.</param>
     /// <param name="softDelete">Whether to mark the entity as deleted instead of removing it.</param>
-    /// <param name="includeRelatedEntities">Whether related entities should be included in the query.</param>
+    /// <param name="options">Options handed to the delete hook (no query property changes which row is deleted).</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>A task that completes after applying the deletion.</returns>
-    Task DeleteAsync(TKey id, bool softDelete = true, bool includeRelatedEntities = false, CancellationToken cancellationToken = default);
+    Task DeleteAsync(TKey id, bool softDelete = true, QueryOptions<TEntity>? options = null, CancellationToken cancellationToken = default);
 
-    /// <summary>Composes a query without executing it.</summary>
-    /// <param name="includeRelatedEntities">Whether related entities should be included.</param>
+    /// <summary>Composes a query from the options without executing it.</summary>
+    /// <param name="options">The query options; every property is applied, in the order documented on <see cref="QueryOptions{TEntity}"/>. No default ordering is added.</param>
     /// <returns>The composed query.</returns>
-    IQueryable<TEntity> AsQueryable(bool includeRelatedEntities = false);
+    IQueryable<TEntity> AsQueryable(QueryOptions<TEntity>? options = null);
 
     /// <summary>Gets one entity by its key.</summary>
     /// <param name="id">The entity key.</param>
-    /// <param name="includeRelatedEntities">Whether related entities should be included.</param>
+    /// <param name="options">Reads <see cref="QueryOptions{TEntity}.IncludeRelatedEntities"/> and <see cref="QueryOptions{TEntity}.AsNoTracking"/> only.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>The entity, or <see langword="null"/> when it is not found.</returns>
-    Task<TEntity?> GetOneAsync(TKey id, bool includeRelatedEntities = false, CancellationToken cancellationToken = default);
+    Task<TEntity?> GetOneAsync(TKey id, QueryOptions<TEntity>? options = null, CancellationToken cancellationToken = default);
 
     /// <summary>Streams entities matching the supplied query options.</summary>
     /// <param name="options">The query options.</param>
@@ -65,8 +65,8 @@ public interface IEntityTable<TKey, TEntity>
 
     /// <summary>Updates an entity in the change tracker.</summary>
     /// <param name="entity">The entity containing the update.</param>
-    /// <param name="includeRelatedEntities">Whether related entities should be included.</param>
+    /// <param name="options">Reads <see cref="QueryOptions{TEntity}.IncludeRelatedEntities"/> only; the stored entity is always loaded with tracking.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>A task that completes after applying the update.</returns>
-    Task UpdateAsync(TEntity entity, bool includeRelatedEntities = false, CancellationToken cancellationToken = default);
+    Task UpdateAsync(TEntity entity, QueryOptions<TEntity>? options = null, CancellationToken cancellationToken = default);
 }

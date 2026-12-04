@@ -99,4 +99,20 @@ pipeline step 0/0, 139/139 on both.
 
 ## Phase 4 — query API
 
-Not started.
+**Status: done** (branch `feature/query-options`). Executes
+`../02-overload-options-refactor/`; the eight decisions taken before coding (and their
+deviations from that playbook) are recorded in its progress file.
+
+| Item | Result |
+| --- | --- |
+| SQL predicate | `QueryOptions.Predicate` is `Expression<Func<TEntity,bool>>`, composed before `Skip`/`Count` in `EntityTable.Compose`. Test `AsQueryable_PredicateSkipAndCount_AreTranslatedToSql` checks the generated SQL has `WHERE`/`ORDER BY`/`LIMIT`/`OFFSET`; the Phase 1 count-while-yielding workaround is gone and its regression test still passes. |
+| Options object | `bool includeRelatedEntities` replaced by `QueryOptions<TEntity>?` on `AsQueryable`, `GetOneAsync`, `UpdateAsync`, `DeleteAsync`, `DeleteHookAsync`; new `Skip`, `AsNoTracking` (default `false`), `Query`. `grep -rn includeRelatedEntities src` → none. |
+| Data-model side | `DataQueryOptions<TDataType>(Predicate, Query)`; `IReadOnlyDataProvider.WhereAsync` and the `Func` overload removed. |
+| In-memory `DbProvider` paths | Entity-side `WhereAsync(Func<TEntity,bool>)` (loaded every row) removed — replaced by the SQL `ExecuteQueryAsync(QueryOptions<TEntity>)`. The data-model `ExecuteQueryAsync` **stays in memory**: its delegates are over mapped DTOs the database never sees, and it is the shared `IReadOnlyDataProvider` contract. It now streams unless a `Query` needs the whole sequence; documented on the member and in `docs/04-data-provider-model/`. |
+| Lock scope | `MemoryReadOnlyDataProvider.ExecuteQueryAsync` materialises inside the gate; test `ExecuteQueryAsync_LazyQuery_IsMaterialisedBeforeTheFirstItemIsYielded`. |
+| Docs | `docs/04-data-provider-model/` written (was a stub); CHANGELOG breaking-change section with migration lines; `docs/README.md`, async conventions doc, `IFileDataProvider` remarks. |
+| Gate | Windows Release 0/0; 147/147 on net8.0 and net10.0; Linux pipeline step 0/0, 147/147 on both. Coverage: `Xpleria.BitFlow` 91.7 %, `Xpleria.BitFlow.EFCore` 97.2 %. |
+
+Not done, deliberately (optional in the plan): moving receiver/state notifications outside
+the state-provider lock. It changes the ordering guarantee receivers see today (notified
+in write order, under the lock) and wants an owner decision, not an autonomous change.
