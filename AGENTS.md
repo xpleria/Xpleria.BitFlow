@@ -21,6 +21,13 @@ Instructions for AI agents working in this repository.
    for the pattern), so existing line-number citations into it from elsewhere stay
    valid.
 
+## Shared files in `.ref/`
+
+- `.ref/` is the private exchange area for the project owner and AI agents to share working files, results, and assets. It is **not** a documentation tree or a place for permanent project decisions.
+- Only `.ref/README.md` is tracked. Everything else under `.ref/` is git-ignored; do not force-add handoff files or folder READMEs.
+- Put each related handoff in its own descriptive folder and include a folder `README.md` (also ignored) explaining its contents, purpose, how long it is needed, and when it may be deleted. Avoid loose files at the `.ref/` root.
+- Read a handoff README before using or deleting its files. Preserve owner-supplied source files unless the README's deletion condition is met or the owner directs otherwise. Do not put secrets or credentials there.
+
 ## Conventions
 
 - **Three numbered top-level folders**, in reading order: `01-lore/` (history),
