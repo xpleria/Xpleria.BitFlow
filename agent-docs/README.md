@@ -21,14 +21,15 @@ All doc files are **lowercase-hyphen-case with a topic slug** (e.g.
 folder), except this file and `AGENTS.md` themselves, which keep their conventional
 uppercase names.
 
-## Status as of 2026-10-27 (verified against source, not assumed from the docs)
+## Status as of 2026-12-04 (verified against source, not assumed from the docs)
 
 | Topic | Location | State |
 | --- | --- | --- |
 | Original overhaul brainstorm | `01-lore/01-project-overhaul/0010-project-overhaul-overview.md` | ✅ Superseded — the 9-point list that spawned every other topic below. Read it for provenance, not status. |
 | Async-top-to-bottom migration | `01-lore/02-async-migration/0010-async-migration-playbook.md` + `0020-async-migration-progress.md` | ✅ Done — shipped as CHANGELOG `[0.2.0]`. Hooks are `*Async`, `HasQueryFilter` soft-delete filter exists, analyzers (`CA2007`/`CA1849`/`VSTHRD003`/`103`/`110`) enabled in `build/common.props` **and now correctly described in `CHANGELOG.md`** (fixed 2026-10-27 — it previously named non-existent `VSTHRD2001`/`VSTHRD2002` rule IDs), SQLite integration test exists. Full current-state documentation lives in `docs/02-async-implementation/`. |
-| Lamar → `IServiceProvider` decoupling | `02-forge/01-lamar-decoupling/` | ❌ **Not done.** `grep -rln "Lamar\|IContainer" src/` still hits 11 production files (`ReadOnlyDataProvider`4.cs`, `StateProvider`1.cs`, `ReadOnlyStateProvider`1.cs`, `AddQueueProcessor`4.cs`, `EntityTable`3.cs`, `DbProvider`6.cs`, and 5 pass-through provider files). |
-| Overload-explosion → options objects | `02-forge/02-overload-options-refactor/` | ⚠️ **Partially done.** `GetAll`/`GetMultiple` collapse is done. `ExecuteQueryAsync`/`WhereAsync` (4+2 overloads) and the `includeRelatedEntities` bool threading are still present — not collapsed. |
+| Lamar → `IServiceProvider` decoupling | `01-lore/03-lamar-decoupling/` | ✅ Done — merged in PR #4 (`e8209af`). `grep -rln "Lamar\|IContainer" --include=*.cs src/ test/` → 0 hits (re-run 2026-12-04). |
+| Overload-explosion → options objects | `02-forge/02-overload-options-refactor/` | ⚠️ **Partially done.** `GetAll`/`GetMultiple` collapse is done. `ExecuteQueryAsync`/`WhereAsync` (4+2 overloads) and the `includeRelatedEntities` bool threading are still present — scheduled as Phase 4 of the quality roadmap. |
+| Quality roadmap (build/CI, correctness, LTS targets + CPM, coverage, query API) | `02-forge/03-quality-roadmap/` | 🚧 In progress — Phases 0–4 approved for autonomous execution 2026-12-04. |
 | Future-work backlog | `03-horizon/` | Empty — no topics staged yet. |
 
 Re-verify with the grep commands cited in each topic folder's own doc before trusting

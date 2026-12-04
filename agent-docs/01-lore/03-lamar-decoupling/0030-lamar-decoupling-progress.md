@@ -160,3 +160,18 @@ boxes sees the hazards without re-reading the whole playbook.
   bottom, item "All 24 pass-through files in §5 are updated...") inherits the same
   §5 error** — the real count of files needing a mechanical edit (beyond the three
   root points) is 6, not 24-minus-root-points.
+
+---
+
+## Progress update — 2026-12-04
+
+- **Merged.** The "not yet merged to `master`" line above is superseded: PR #4 merged
+  `feature/lamar-decoupling` into `master` as `e8209af` (2026-10-28). The remote branch has
+  since been deleted.
+- **Re-verified on `master`:** `grep -rln "Lamar\|IContainer" --include=*.cs src/ test/` →
+  0 hits; `Lamar` appears in no `.csproj`/`.props`.
+- **Moved** from `agent-docs/02-forge/01-lamar-decoupling/` to
+  `agent-docs/01-lore/03-lamar-decoupling/` (quality roadmap Phase 0). The body above is
+  unchanged so existing citations stay valid; file names it cites
+  (`Xpleria.BitFLow.csproj`, `Directory.build.props`) were renamed in the same phase to
+  `Xpleria.BitFlow.csproj` / `Directory.Build.props`.

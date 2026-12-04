@@ -7,8 +7,8 @@
   </Folder>
 
   <Folder Name="/src/">
-    <File Path="src/Directory.build.props" />
-    <File Path="src/Directory.build.targets" />
+    <File Path="src/Directory.Build.props" />
+    <File Path="src/Directory.Build.targets" />
 
     <Project Path="src/Xpleria.BitFlow/Xpleria.BitFlow.csproj" />
     <Project Path="src/Xpleria.BitFlow.Abstractions/Xpleria.BitFlow.Abstractions.csproj" />
@@ -29,8 +29,8 @@
   </Folder>
 
   <Folder Name="/test/">
-    <File Path="test/Directory.build.props" />
-    <File Path="test/Directory.build.targets" />
+    <File Path="test/Directory.Build.props" />
+    <File Path="test/Directory.Build.targets" />
     <Project Path="test/Xpleria.BitFlow.UnitTests/Xpleria.BitFlow.UnitTests.csproj" />
   </Folder>
 </Solution>
