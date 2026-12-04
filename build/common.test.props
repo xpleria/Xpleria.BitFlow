@@ -20,6 +20,7 @@
         <ShouldlyPkgVer>4.2.1</ShouldlyPkgVer>
         <MoqPkgVer>4.20.72</MoqPkgVer>
         <ReportGeneratorPkgVer>5.4.7</ReportGeneratorPkgVer>
+        <JunitXmlTestLoggerPkgVer>8.1.0</JunitXmlTestLoggerPkgVer>
     </PropertyGroup>
 
     <ItemGroup>
@@ -40,6 +41,8 @@
             <PrivateAssets>all</PrivateAssets>
             <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
         </PackageReference>
+
+        <PackageReference Include="JunitXml.TestLogger" Version="$(JunitXmlTestLoggerPkgVer)" />
 
         <PackageReference Include="Shouldly" Version="$(ShouldlyPkgVer)" />
         <PackageReference Include="Moq" Version="$(MoqPkgVer)" />

@@ -1,12 +1,11 @@
-#  Template .NET Core build
+#  Xpleria.BitFlow — build, test and inspect on every push.
+#
+#  The .NET 10 SDK builds every library target framework. The test project runs on
+#  each runtime it targets, so the older LTS runtime is installed next to the SDK
+#  before the test run. The Release build is itself a lint gate: NetAnalyzers,
+#  StyleCop and VS Threading analyzers run with TreatWarningsAsErrors.
 
-#  This template allows you to validate your .NET Core package.
-#  The workflow allows running tests and code linting on the default branch.
-
-# To run your pipeline on a Windows machine, create a self-hosted Windows runner.
-# For instructions on setting up a Windows runner, see https://support.atlassian.com/bitbucket-cloud/docs/set-up-runners-for-windows/
-
-image: mcr.microsoft.com/dotnet/sdk:8.0
+image: mcr.microsoft.com/dotnet/sdk:10.0
 
 pipelines:
   default:
@@ -16,20 +15,21 @@ pipelines:
             caches:
               - dotnetcore
             script:
-              - REPORTS_PATH=./test-reports/build_${BITBUCKET_BUILD_NUMBER}
-              - dotnet restore
-              - dotnet build --no-restore --configuration Release
-              - dotnet test --no-build --configuration Release --test-adapter-path:. --logger:"junit;LogFilePath=$REPORTS_PATH/junit.xml"
+              - curl -sSL https://dot.net/v1/dotnet-install.sh -o dotnet-install.sh
+              - bash dotnet-install.sh --runtime dotnet --channel 8.0 --install-dir /usr/share/dotnet
+              - dotnet --list-runtimes
+              - dotnet restore Xpleria.BitFlow.slnx
+              - dotnet build Xpleria.BitFlow.slnx --no-restore --configuration Release
+              - dotnet test Xpleria.BitFlow.slnx --no-build --configuration Release --logger "junit;LogFilePath=$BITBUCKET_CLONE_DIR/test-results/{assembly}.{framework}.junit.xml"
         - step:
-            name: Lint the code
+            name: Inspect the code
             caches:
               - dotnetcore
             script:
-              - export SOLUTION_NAME=HelloProject
               - export REPORTS_PATH=linter-reports
               - dotnet new tool-manifest
               - dotnet tool install JetBrains.ReSharper.GlobalTools
               - dotnet tool restore
-              - dotnet jb inspectcode ${SOLUTION_NAME}.sln --output="${REPORTS_PATH}/jb-${BITBUCKET_BUILD_NUMBER}.xml"
+              - dotnet jb inspectcode Xpleria.BitFlow.slnx --output="${REPORTS_PATH}/jb-${BITBUCKET_BUILD_NUMBER}.xml"
             artifacts:
               - linter-reports/**
