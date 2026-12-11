@@ -1,14 +1,48 @@
 # 06 — TypeScript Client
 
-This page describes the checked-in source under `src/xpleria-bit-flow/`, not a verified working package. The client and real-time sync direction is an open owner decision in the [quality roadmap](../../agent-docs/02-forge/03-quality-roadmap/0010-quality-roadmap-playbook.md) (Phase 5).
+The TypeScript client is the npm package **`@xpleria/bit-flow`**, in its own repository
+[`xpleria/xpleria-bit-flow`](https://github.com/xpleria/xpleria-bit-flow) (not yet published to npm;
+the owner does the first publish). Client and server follow the
+[wire contract](0010-wire-contract.md). The end-to-end suite in that repo (`npm run test:e2e`,
+with `BITFLOW_E2E_SERVER_PROJECT` pointing at `test/Xpleria.BitFlow.E2EServer` here) runs two
+clients against a real server over WebSockets: CRUD broadcasts, queries, server-side writes in
+order, error propagation, and store replacement on reconnect.
 
-## Source inventory
+`src/xpleria-bit-flow/` in this repo is the legacy, unbuildable source the package was ported
+from. It is superseded and kept only until the owner decides to remove it.
 
-- `src/base-model.ts`, `src/data-model.ts`: `BaseModel.lastUpdated: string` and `DataModel.id: string`, with the latter extending the former.
-- `src/services/base-data.service.ts`, `read-only-data.service.ts`, `data.service.ts`: the base, read-only and mutable service classes.
-- `src/stores/read-only-data.store.ts`, `data.store.ts`: map-backed stores and event operations.
+## Server side: Xpleria.BitFlow.SignalR
 
-Paths above are relative to `src/xpleria-bit-flow/`. The directory contains no `package.json` or `tsconfig.json`. Local imports between the listed model, service and store files resolve; `./hub.service` from `base-data.service.ts` and `../event-emitter` from both stores have no matching source file in this tree. The stores import `rxjs`, but this directory has no package manifest declaring it. No SignalR hub implementation exists in the .NET `src/` projects.
+The .NET package exposes `ReadOnlyDataHub<TKey, T>` and `DataHub<TKey, T>`, plus
+`HubBroadcastReceiver<THub, T>` for provider notifications. Derive a concrete hub and
+register a provider with the receiver type, store and singleton state provider. For example:
+
+```csharp
+using Microsoft.Extensions.Logging;
+using Xpleria.BitFlow.Providers;
+using Xpleria.BitFlow.SignalR;
+using Xpleria.BitFlow.StateProviders;
+using Xpleria.BitFlow.Stores;
+
+builder.Services.AddBitFlowHub<NoteHub, Note>();
+builder.Services.AddSingleton<DataStore<int, Note>>();
+builder.Services.AddSingleton<StateProvider<Note>>();
+builder.Services.AddSingleton<MemoryDataProvider<int, Note, HubBroadcastReceiver<NoteHub, Note>, DataStore<int, Note>, StateProvider<Note>>>();
+builder.Services.AddSingleton<IDataProvider<int, Note>>(sp => sp.GetRequiredService<MemoryDataProvider<int, Note, HubBroadcastReceiver<NoteHub, Note>, DataStore<int, Note>, StateProvider<Note>>>());
+app.MapBitFlowHub<NoteHub>("/hubs/notes");
+
+public sealed class NoteHub : DataHub<int, Note>
+{
+    public NoteHub(IDataProvider<int, Note> provider, ILogger<ReadOnlyDataHub<int, Note>> logger)
+        : base(provider, logger) { }
+}
+```
+
+`Note` must implement `IDataModel<int>`. Use the same singleton provider for server-side
+writes; receiver callbacks are delivered in order by its singleton state provider. The helper
+also registers the receiver as `IDataReceiver<T>` and `IReadOnlyDataReceiver<T>`, for
+providers using either interface as their receiver type. The checked-in TypeScript sources
+above are not yet a verified end-to-end client for this contract.
 
 ## Dispatch expressed by the sources
 

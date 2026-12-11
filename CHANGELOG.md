@@ -57,6 +57,12 @@ See `docs/04-data-provider-model/` for the full composition order.
 
 ### Added
 
+- `Xpleria.BitFlow.SignalR`: SignalR data hubs (`ReadOnlyDataHub`, `DataHub`), a broadcasting
+  receiver (`HubBroadcastReceiver`), `AddBitFlowHub` / `MapBitFlowHub`. Implements wire contract v1
+  for the npm client `@xpleria/bit-flow`.
+- `IOrderedSnapshotSource<T>` (implemented by every data provider): a snapshot sent in step with
+  the ordered receiver notifications, so a new hub connection's `InitialList` neither misses nor
+  overwrites a concurrent write.
 - MIT license (`LICENSE`, `PackageLicenseExpression`); copyright holder Neil Patrao in
   package metadata and source headers.
 - `test/Xpleria.BitFlow.IntegrationTests`: Docker (Testcontainers) smoke tests for the

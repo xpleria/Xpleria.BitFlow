@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
+    <Description>SignalR hubs and broadcasting receivers for BitFlow data providers.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../Xpleria.BitFlow.Abstractions/Xpleria.BitFlow.Abstractions.csproj" />
+  </ItemGroup>
+</Project>

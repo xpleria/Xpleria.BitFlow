@@ -75,6 +75,8 @@ Add the required projects or NuGet packages to your application:
 # Core abstractions and implementations
 dotnet add package Xpleria.BitFlow
 dotnet add package Xpleria.BitFlow.Abstractions
+# SignalR real-time server
+dotnet add package Xpleria.BitFlow.SignalR
 
 # EF Core database backends (select required provider)
 dotnet add package Xpleria.BitFlow.EFCore.Sqlite

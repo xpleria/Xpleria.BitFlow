@@ -2,7 +2,8 @@
 #
 #  The .NET 10 SDK builds every library target framework. The test project runs on
 #  each runtime it targets, so the older LTS runtime is installed next to the SDK
-#  before the test run. The Release build is itself a lint gate: NetAnalyzers,
+#  before the test run (the ASP.NET Core runtime, which includes the base runtime and is
+#  needed by the SignalR tests). The Release build is itself a lint gate: NetAnalyzers,
 #  StyleCop and VS Threading analyzers run with TreatWarningsAsErrors.
 
 image: mcr.microsoft.com/dotnet/sdk:10.0
@@ -16,7 +17,7 @@ pipelines:
               - dotnetcore
             script:
               - curl -sSL https://dot.net/v1/dotnet-install.sh -o dotnet-install.sh
-              - bash dotnet-install.sh --runtime dotnet --channel 8.0 --install-dir /usr/share/dotnet
+              - bash dotnet-install.sh --runtime aspnetcore --channel 8.0 --install-dir /usr/share/dotnet
               - dotnet --list-runtimes
               - dotnet restore Xpleria.BitFlow.slnx
               - dotnet build Xpleria.BitFlow.slnx --no-restore --configuration Release
