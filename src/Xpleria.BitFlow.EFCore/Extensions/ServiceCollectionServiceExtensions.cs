@@ -17,7 +17,7 @@ using Xpleria.BitFlow.EFCore.Config;
 public static class ServiceCollectionServiceExtensions
 {
     /// <summary>
-    /// Adds a transient service of the specified <seealso cref="DbContext"/> type. This requires an
+    /// Adds a scoped service of the specified <seealso cref="DbContext"/> type. This requires an
     /// implementation of <see cref="IDatabaseConfig"/> and <see cref="IDbSelector"/> to be registered.
     /// </summary>
     /// <typeparam name="TDbContext">The context of the database.</typeparam>
@@ -28,7 +28,7 @@ public static class ServiceCollectionServiceExtensions
         where TDbContext : DbContext => AddDbContext<TDbContext, IDatabaseConfig, IDbSelector>(services, createDbContextInstance);
 
     /// <summary>
-    /// Adds a transient service of the specified <seealso cref="DbContext"/> type. This requires an
+    /// Adds a scoped service of the specified <seealso cref="DbContext"/> type. This requires an
     /// implementation of <see cref="IDatabaseConfig"/> and <see cref="IDbSelector"/> to be registered.
     /// </summary>
     /// <typeparam name="TDbContext">The context of the database.</typeparam>
@@ -41,7 +41,7 @@ public static class ServiceCollectionServiceExtensions
         where TDbConfig : IDatabaseConfig => AddDbContext<TDbContext, TDbConfig, IDbSelector>(services, createDbContextInstance);
 
     /// <summary>
-    /// Adds a transient service of the specified <seealso cref="DbContext"/> type. This requires an
+    /// Adds a scoped service of the specified <seealso cref="DbContext"/> type. This requires an
     /// implementation of <see cref="IDatabaseConfig"/> and <see cref="IDbSelector"/> to be registered.
     /// </summary>
     /// <typeparam name="TDbContext">The context of the database.</typeparam>
