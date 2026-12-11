@@ -34,7 +34,7 @@ using Xpleria.BitFlow.StateProviders;
 [GenerateGenericArity(
     receiver: "global::Xpleria.BitFlow.Receivers.IReadOnlyDataReceiver<TDataType>",
     stateProvider: "global::Xpleria.BitFlow.StateProviders.IReadOnlyStateProvider<TDataType>")]
-public abstract class ReadOnlyDataProvider<TKey, TDataType, TReceiver, TStateProvider> : IReadOnlyDataProvider<TKey, TDataType>, IDisposable, IAsyncDisposable
+public abstract class ReadOnlyDataProvider<TKey, TDataType, TReceiver, TStateProvider> : IReadOnlyDataProvider<TKey, TDataType>, IOrderedSnapshotSource<TDataType>, IDisposable, IAsyncDisposable
     where TReceiver : IReadOnlyDataReceiver<TDataType>
     where TStateProvider : IReadOnlyStateProvider<TDataType>
 {
@@ -93,6 +93,45 @@ public abstract class ReadOnlyDataProvider<TKey, TDataType, TReceiver, TStatePro
     /// <returns>A task that completes when the earlier notifications are delivered.</returns>
     public Task FlushNotificationsAsync(CancellationToken cancellationToken = default) =>
         this.StateProvider.FlushNotificationsAsync(cancellationToken);
+
+    /// <inheritdoc/>
+    public async Task DeliverSnapshotInOrderAsync(Func<IReadOnlyList<TDataType>, CancellationToken, Task> deliver, CancellationToken cancellationToken = default)
+    {
+        if (deliver is null)
+        {
+            throw new ArgumentNullException(nameof(deliver));
+        }
+
+        var delivered = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        await this.StateProvider.ExecuteThreadSafeAsync(
+            async () =>
+            {
+                var snapshot = new List<TDataType>();
+                await foreach (var item in this.GetAllAsync(cancellationToken).ConfigureAwait(false))
+                {
+                    snapshot.Add(item);
+                }
+
+                this.StateProvider.EnqueueNotification(async ct =>
+                {
+                    try
+                    {
+                        await deliver(snapshot, ct).ConfigureAwait(false);
+                        delivered.TrySetResult(true);
+                    }
+                    catch (Exception e)
+                    {
+                        delivered.TrySetException(e);
+                    }
+                });
+            },
+            cancellationToken).ConfigureAwait(false);
+
+        using (cancellationToken.Register(static state => ((TaskCompletionSource<bool>)state!).TrySetCanceled(), delivered))
+        {
+            await delivered.Task.ConfigureAwait(false);
+        }
+    }
 
     /// <summary>
     /// Releases resources without waiting: queued notifications are still delivered in the

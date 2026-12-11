@@ -20,6 +20,7 @@
     <Project Path="src/Xpleria.BitFlow.EFCore.Sqlite/Xpleria.BitFlow.EFCore.Sqlite.csproj" />
     <Project Path="src/Xpleria.BitFlow.EFCore.SqlServer/Xpleria.BitFlow.EFCore.SqlServer.csproj" />
     <Project Path="src/Xpleria.BitFlow.EFCore.PostgreSQL/Xpleria.BitFlow.EFCore.PostgreSQL.csproj" />
+    <Project Path="src/Xpleria.BitFlow.SignalR/Xpleria.BitFlow.SignalR.csproj" />
     <Project Path="src/Xpleria.BitFlow.SourceGenerators/Xpleria.BitFlow.SourceGenerators.csproj" />
   </Folder>
 
@@ -33,6 +34,7 @@
   <Folder Name="/test/">
     <File Path="test/Directory.Build.props" />
     <File Path="test/Directory.Build.targets" />
+    <Project Path="test/Xpleria.BitFlow.SignalR.Tests/Xpleria.BitFlow.SignalR.Tests.csproj" />
     <Project Path="test/Xpleria.BitFlow.UnitTests/Xpleria.BitFlow.UnitTests.csproj" />
     <Project Path="test/Xpleria.BitFlow.IntegrationTests/Xpleria.BitFlow.IntegrationTests.csproj" />
   </Folder>

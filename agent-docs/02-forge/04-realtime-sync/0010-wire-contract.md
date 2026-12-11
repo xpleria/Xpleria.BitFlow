@@ -52,9 +52,11 @@ idempotently (set by key).
 - The store is keyed by the client's `getId(item)`.
 - `InitialList` replaces the store's contents (not merge).
 - `Added`/`Updated` set by key; `Deleted` removes by key; `AddedRange` sets each.
-- Events for an item arriving before `InitialList` are applied; `InitialList` then replaces
-  the whole store (the server sends it first on a connection, so this only matters if a
-  handler races).
+- Events arriving before `InitialList` are for writes the list already contains; `InitialList`
+  replaces the store, and every later event is applied on top. The server guarantees this: it
+  takes the snapshot inside the provider's gate and sends `InitialList` from the ordered
+  notification queue (`IOrderedSnapshotSource<T>.DeliverSnapshotInOrderAsync`), so no write
+  falls between the snapshot and the first event after it.
 
 ## Out of scope for v1
 
