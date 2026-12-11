@@ -28,13 +28,18 @@ using Xpleria.BitFlow.Receivers;
 using Xpleria.BitFlow.StateProviders;
 using Xunit;
 
+/// <summary>
+/// A fact that is skipped when no Docker daemon answers. Set <c>BITFLOW_REQUIRE_DOCKER=1</c> to
+/// turn the skip into a failure (tools/gate.sh does this when Docker is running), so a slow
+/// daemon cannot silently skip the suite.
+/// </summary>
 public sealed class DockerFactAttribute : FactAttribute
 {
     private static readonly Lazy<bool> DockerAvailable = new(ProbeDocker);
 
     public DockerFactAttribute()
     {
-        if (!DockerAvailable.Value)
+        if (!DockerAvailable.Value && Environment.GetEnvironmentVariable("BITFLOW_REQUIRE_DOCKER") != "1")
         {
             this.Skip = "Docker daemon is unavailable (docker info timed out or failed).";
         }
@@ -56,7 +61,9 @@ public sealed class DockerFactAttribute : FactAttribute
                 return false;
             }
 
-            if (!process.WaitForExit(5000))
+            // A missing daemon fails at once; the timeout only matters for a busy daemon
+            // (for example while another target framework's test run starts its containers).
+            if (!process.WaitForExit(30000))
             {
                 process.Kill(entireProcessTree: true);
                 return false;
