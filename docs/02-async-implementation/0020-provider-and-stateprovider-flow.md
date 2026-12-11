@@ -1,5 +1,10 @@
 # Provider and StateProvider flow: tracing `AddAsync`
 
+> **Status note (2026-12-11):** receiver notification below describes the code before ordered
+> background delivery. Receivers are now queued on the state provider and delivered outside the
+> gate; see `docs/04-data-provider-model/00-index.md`, "Receiver notifications". The state-provider
+> notification and the gate trace are unchanged.
+
 This traces a mutation call, `AddAsync`, through the in-memory provider stack
 (`ReadOnlyDataProvider`4.cs` → `DataProvider`4.cs` → `MemoryReadOnlyDataProvider`5.cs`
 → `MemoryDataProvider`5.cs` / `GenericMemoryDataProvider`5.cs`), the `StateProvider`

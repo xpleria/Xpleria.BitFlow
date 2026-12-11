@@ -96,6 +96,7 @@ public sealed class EntityTableCorrectnessTests : IAsyncLifetime
         (await provider.UpdateAsync(new NamedModel(id, "after"))).ShouldBeTrue();
         this.context.ChangeTracker.Clear();
 
+        await provider.FlushNotificationsAsync();
         receiver.Updated.ShouldHaveSingleItem().Name.ShouldBe("after");
         (await provider.GetOneAsync(id))!.Name.ShouldBe("after");
     }
@@ -139,6 +140,7 @@ public sealed class EntityTableCorrectnessTests : IAsyncLifetime
 
         var row = await this.context.Entities.IgnoreQueryFilters().SingleAsync(e => e.Id == id);
         row.IsDeleted.ShouldBeTrue();
+        await provider.FlushNotificationsAsync();
         receiver.Deleted.ShouldHaveSingleItem().Id.ShouldBe(id);
     }
 

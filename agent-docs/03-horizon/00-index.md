@@ -7,7 +7,6 @@ organised as topic subfolders (`xx-topic-slug/`), same convention as `02-forge/`
 
 ## Topics
 
-- [Receiver and state notifications outside the lock](01-notification-lock-ordering/00-index.md)
 - [Receiver resolution errors](02-receiver-resolution-errors/00-index.md)
 - [TypeScript client and real-time sync](03-typescript-realtime-direction/00-index.md)
 - [Telescoping generics](04-telescoping-generics/00-index.md)

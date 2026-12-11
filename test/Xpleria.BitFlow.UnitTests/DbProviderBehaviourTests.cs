@@ -212,6 +212,7 @@ public sealed class DbProviderBehaviourTests : IAsyncLifetime
         var (provider, receiver, _) = this.CreateProvider(new TableConfig(deleteAllowed: true, updateAllowed: true));
 
         (await provider.DeleteAsync(Guid.NewGuid())).ShouldBeFalse();
+        await provider.FlushNotificationsAsync();
         receiver.Deleted.ShouldBeEmpty();
     }
 
@@ -226,6 +227,7 @@ public sealed class DbProviderBehaviourTests : IAsyncLifetime
 
         (await provider.DeleteAsync(id)).ShouldBeFalse();
 
+        await provider.FlushNotificationsAsync();
         receiver.Deleted.ShouldBeEmpty();
         (await provider.GetOneAsync(id)).ShouldNotBeNull();
     }
@@ -240,6 +242,7 @@ public sealed class DbProviderBehaviourTests : IAsyncLifetime
 
         (await provider.DeleteAsync(id)).ShouldBeFalse();
 
+        await provider.FlushNotificationsAsync();
         receiver.Deleted.ShouldBeEmpty();
         (await provider.GetOneAsync(id)).ShouldNotBeNull();
     }
@@ -255,6 +258,7 @@ public sealed class DbProviderBehaviourTests : IAsyncLifetime
 
         (await provider.UpdateAsync(new NamedModel(id, "changed"))).ShouldBeFalse();
 
+        await provider.FlushNotificationsAsync();
         receiver.Updated.ShouldBeEmpty();
     }
 
@@ -265,6 +269,7 @@ public sealed class DbProviderBehaviourTests : IAsyncLifetime
 
         (await provider.UpdateAsync(new NamedModel(Guid.NewGuid(), "ghost"))).ShouldBeFalse();
 
+        await provider.FlushNotificationsAsync();
         receiver.Updated.ShouldBeEmpty();
     }
 
@@ -278,6 +283,7 @@ public sealed class DbProviderBehaviourTests : IAsyncLifetime
 
         (await provider.UpdateAsync(new NamedModel(id, "replaced"))).ShouldBeFalse();
 
+        await provider.FlushNotificationsAsync();
         receiver.Updated.ShouldBeEmpty();
         this.context.ChangeTracker.Clear();
         (await provider.GetOneAsync(id)).Name.ShouldBe("original");

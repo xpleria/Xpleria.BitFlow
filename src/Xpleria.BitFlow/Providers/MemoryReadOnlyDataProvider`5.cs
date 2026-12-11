@@ -132,11 +132,7 @@ public class MemoryReadOnlyDataProvider<TKey, TDataType, TReceiver, TDataStore, 
         var id = this.AddToStore(dataObject);
         await this.StateProvider.AddedAsync(dataObject, cancellationToken).ConfigureAwait(false);
 
-        // TODO: Move receiver notification to a separate long running task.
-        foreach (var receiver in this.Receivers)
-        {
-            await receiver.AddedAsync(dataObject, cancellationToken).ConfigureAwait(false);
-        }
+        this.NotifyReceivers((receiver, ct) => receiver.AddedAsync(dataObject, ct));
 
         return id;
     }
@@ -161,11 +157,7 @@ public class MemoryReadOnlyDataProvider<TKey, TDataType, TReceiver, TDataStore, 
 
         await this.StateProvider.AddedRangeAsync(list, cancellationToken).ConfigureAwait(false);
 
-        // TODO: Move receiver notification to a separate long running task.
-        foreach (var receiver in this.Receivers)
-        {
-            await receiver.AddedRangeAsync(list, cancellationToken).ConfigureAwait(false);
-        }
+        this.NotifyReceivers((receiver, ct) => receiver.AddedRangeAsync(list, ct));
 
         return list.Count;
     }

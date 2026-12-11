@@ -1,5 +1,10 @@
 # Best practices audit: verdict, findings, and test coverage
 
+> **Status note (2026-12-11):** receiver notification below describes the code before ordered
+> background delivery. Receivers are now queued on the state provider and delivered outside the
+> gate; see `docs/04-data-provider-model/00-index.md`, "Receiver notifications". The state-provider
+> notification and the gate trace are unchanged.
+
 ## Audit table
 
 | Check | Verdict | Evidence |

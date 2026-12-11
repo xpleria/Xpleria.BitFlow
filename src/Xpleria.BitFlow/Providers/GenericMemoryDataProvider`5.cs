@@ -96,12 +96,7 @@ public class GenericMemoryDataProvider<TKey, TDataType, TReceiver, TDataStore, T
         this.DataStore.Remove(id);
         await this.StateProvider.DeletedAsync(deletedObject, cancellationToken).ConfigureAwait(false);
 
-        // Receiver notification is deliberately sequential: AddQueueProcessor relies on
-        // notification order being preserved. Do not switch to Task.WhenAll.
-        foreach (var receiver in this.Receivers)
-        {
-            await receiver.DeletedAsync(deletedObject, cancellationToken).ConfigureAwait(false);
-        }
+        this.NotifyReceivers((receiver, ct) => receiver.DeletedAsync(deletedObject, ct));
 
         return true;
     }
@@ -144,12 +139,7 @@ public class GenericMemoryDataProvider<TKey, TDataType, TReceiver, TDataStore, T
         this.DataStore[id] = dataObject;
         await this.StateProvider.UpdatedAsync(dataObject, cancellationToken).ConfigureAwait(false);
 
-        // Receiver notification is deliberately sequential: AddQueueProcessor relies on
-        // notification order being preserved. Do not switch to Task.WhenAll.
-        foreach (var receiver in this.Receivers)
-        {
-            await receiver.UpdatedAsync(dataObject, cancellationToken).ConfigureAwait(false);
-        }
+        this.NotifyReceivers((receiver, ct) => receiver.UpdatedAsync(dataObject, ct));
 
         return true;
     }

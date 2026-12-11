@@ -18,6 +18,7 @@ own `00-index.md` and numbered files in reading order.
 | 02 | `02-async-migration/` | The async-top-to-bottom migration: the original design playbook, and the audit that verified it against source (now closed out with a progress update). | Done — see the topic's own index. |
 | 03 | `03-lamar-decoupling/` | Replacing `Lamar.IContainer` with `IServiceProvider`/`IServiceScopeFactory` (former `02-forge/01-lamar-decoupling/`). | Done — merged to `master` in PR #4 (`e8209af`). |
 | 04 | `04-overload-options-refactor/` | Completed options-object query API refactor, formerly in forge. | Done — see the topic index. |
+| 05 | `05-notification-delivery/` | Moving receiver notifications out of the gate (formerly horizon 01); owner chose ordered background delivery. | Done 2026-12-11. |
 
 Read `01-project-overhaul/` first for context on *why* the other topics exist, then
 `02-async-migration/` and `03-lamar-decoupling/` for the closed topics.

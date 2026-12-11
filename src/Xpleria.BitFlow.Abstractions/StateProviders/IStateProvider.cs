@@ -45,4 +45,24 @@ public interface IStateProvider
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>A task that completes when initialization is done.</returns>
     Task InitAsync(Func<Task> action, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Queues a notification for ordered background delivery. Notifications run one at a time,
+    /// in the order they were queued, on a single background worker and outside the gate of
+    /// <see cref="ExecuteThreadSafeAsync(Func{Task}, CancellationToken)"/>. Data providers queue
+    /// their receiver callbacks here from inside the gate, so receivers see writes in write order
+    /// without holding up the next write.
+    /// </summary>
+    /// <param name="notification">The notification. Its token is cancelled only when disposal
+    /// gives up waiting for the queue to drain.</param>
+    void EnqueueNotification(Func<CancellationToken, Task> notification);
+
+    /// <summary>
+    /// Waits until every notification queued before this call has been delivered. Do not call
+    /// it from inside the gate when a receiver calls back into a gated provider method: the
+    /// worker would wait for the gate and the gate for the worker.
+    /// </summary>
+    /// <param name="cancellationToken">Cancels the wait, not the delivery.</param>
+    /// <returns>A task that completes when the earlier notifications are delivered.</returns>
+    Task FlushNotificationsAsync(CancellationToken cancellationToken = default);
 }

@@ -71,6 +71,7 @@ public sealed class GenericMemoryDataProviderTests
 
         (await provider.GetOneAsync(4)).ShouldBeSameAs(replacement);
         state.UpdatedCalls.ShouldBe(1);
+        await provider.FlushNotificationsAsync();
         receiver.UpdatedCalls.ShouldBe(1);
     }
 
@@ -82,6 +83,7 @@ public sealed class GenericMemoryDataProviderTests
         (await provider.UpdateAsync(new TestModel(8))).ShouldBeFalse();
 
         state.UpdatedCalls.ShouldBe(0);
+        await provider.FlushNotificationsAsync();
         receiver.UpdatedCalls.ShouldBe(0);
     }
 
@@ -107,6 +109,7 @@ public sealed class GenericMemoryDataProviderTests
 
         (await provider.GetOneAsync(6)).ShouldBeNull();
         state.DeletedCalls.ShouldBe(1);
+        await provider.FlushNotificationsAsync();
         receiver.DeletedCalls.ShouldBe(1);
     }
 
@@ -118,6 +121,7 @@ public sealed class GenericMemoryDataProviderTests
         (await provider.DeleteAsync(7)).ShouldBeFalse();
 
         state.DeletedCalls.ShouldBe(0);
+        await provider.FlushNotificationsAsync();
         receiver.DeletedCalls.ShouldBe(0);
     }
 
