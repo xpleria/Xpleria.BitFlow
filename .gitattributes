@@ -61,3 +61,5 @@
 #*.PDF   diff=astextplain
 #*.rtf   diff=astextplain
 #*.RTF   diff=astextplain
+# Shell scripts run in Linux containers and git-bash: always LF.
+*.sh text eol=lf
