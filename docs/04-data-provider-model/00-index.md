@@ -2,7 +2,7 @@
 
 **Status: current** (written with quality-roadmap Phase 4, 2026-12-04). Describes the
 query surface after the overload-options refactor
-(`agent-docs/02-forge/02-overload-options-refactor/`).
+(`agent-docs/01-lore/04-overload-options-refactor/`).
 
 ## Two levels: data models and entities
 

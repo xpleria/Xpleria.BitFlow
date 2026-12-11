@@ -79,6 +79,6 @@ exist; no SignalR hub exists on the .NET side. Out of scope for Phases 0–4 (Ph
 | 1 | C1–C4, each with a regression test seen failing first. | Same gate; each new test red against the old code. |
 | 2 | LTS-only explicit targets (`net6.0;net8.0;net10.0`), Central Package Management, current per-TFM package versions, StyleCop stable, test stack upgrade, drop `System.Drawing.Common`. | Same gate; `dotnet list package --vulnerable` empty. |
 | 3 | Tests for `DbProvider`, `FileDataProvider`, `GenericMemoryDataProvider`, DI extensions. Target ≥ 75 % line coverage on `Xpleria.BitFlow` and `Xpleria.BitFlow.EFCore`. | Coverage report. |
-| 4 | Overload-options refactor (`02-overload-options-refactor/`), `Expression` predicates (C5), removal of the in-memory `DbProvider` query paths. | Same gate. |
+| 4 | Overload-options refactor (`../../01-lore/04-overload-options-refactor/`), `Expression` predicates (C5), removal of the in-memory `DbProvider` query paths. | Same gate. |
 | 5 | Real-time sync: ship a SignalR package + buildable TS client, or remove the claim. | Owner decision. |
 | 6 | Release automation, SourceLink, docs stubs, 0.3.0. | Owner decision. |

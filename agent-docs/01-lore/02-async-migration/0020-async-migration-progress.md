@@ -6,7 +6,7 @@
 > in `CHANGELOG.md` 2026-10-27 (same rules, correct IDs: `VSTHRD003`, `VSTHRD103`,
 > `VSTHRD110`). The one item that is genuinely still open (§ "Residual sync-shaped
 > API" — reconciling `ExecuteQueryAsync` between the two abstractions) now lives in
-> `agent-docs/02-forge/02-overload-options-refactor/`, not here. See this file's new
+> `agent-docs/01-lore/04-overload-options-refactor/`, not here. See this file's new
 > "Progress update" section (appended, original body below is untouched for history)
 > for the full closure record. Renamed from `ASYNC_MIGRATION_PENDING_WORK.md` and
 > moved into this topic folder (lowercase-hyphen file naming) on 2026-10-27.
@@ -200,7 +200,7 @@ by `docs/02-async-implementation/` (a fuller, independently spot-checked review)
 | File I/O still sync (line 153) | **Still true, by design** — no BCL async equivalent exists for `Directory.CreateDirectory`/`File.Move`/`Directory.Exists`/`Directory.Delete`; this is not a gap, see `docs/02-async-implementation/0040-best-practices-and-findings.md` Q1 | `FileDataProvider`5.cs:186-188,204,209,327-329` |
 | Analyzers not configured (line 157) | **Closed** — `WarningsAsErrors` set to `CA2007;CA1849;VSTHRD003;VSTHRD103;VSTHRD110` | `build/common.props:19` |
 | Test coverage thin, no SQLite test (line 161) | **Closed** — `SqliteEntityTableTests.cs` exercises full CRUD + `IAsyncEnumerable` + cancellation against a real SQLite connection | `test/Xpleria.BitFlow.UnitTests/SqliteEntityTableTests.cs:28-102` |
-| No CHANGELOG, versions at `0.1.0` (line 169) | **Partially closed** — `CHANGELOG.md` exists with a `[0.2.0]` entry; `build/common.prod.props` itself still reads `0.1.0`, a known separate inconsistency tracked in `agent-docs/02-forge/02-overload-options-refactor/0020-overload-options-refactor-plan.md` §6, not this topic | `CHANGELOG.md`; `build/common.prod.props` |
+| No CHANGELOG, versions at `0.1.0` (line 169) | **Partially closed** — `CHANGELOG.md` exists with a `[0.2.0]` entry; `build/common.prod.props` itself still reads `0.1.0`, a known separate inconsistency tracked in `agent-docs/01-lore/04-overload-options-refactor/0020-overload-options-refactor-plan.md` §6, not this topic | `CHANGELOG.md`; `build/common.prod.props` |
 
 One item this audit did **not** originally flag but a later independent review did: `CHANGELOG.md`'s own analyzer-rule list named `VSTHRD2001`/`VSTHRD2002` (not real rule IDs) instead of the `VSTHRD003`/`VSTHRD110` the `.props` file actually enforces. **Closed 2026-10-27** — `CHANGELOG.md` corrected to list the real IDs.
 

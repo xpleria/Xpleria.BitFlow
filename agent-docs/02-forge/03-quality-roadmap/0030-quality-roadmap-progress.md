@@ -100,7 +100,7 @@ pipeline step 0/0, 139/139 on both.
 ## Phase 4 — query API
 
 **Status: done** (branch `feature/query-options`). Executes
-`../02-overload-options-refactor/`; the eight decisions taken before coding (and their
+`../../01-lore/04-overload-options-refactor/`; the eight decisions taken before coding (and their
 deviations from that playbook) are recorded in its progress file.
 
 | Item | Result |

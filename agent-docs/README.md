@@ -28,9 +28,9 @@ uppercase names.
 | Original overhaul brainstorm | `01-lore/01-project-overhaul/0010-project-overhaul-overview.md` | ✅ Superseded — the 9-point list that spawned every other topic below. Read it for provenance, not status. |
 | Async-top-to-bottom migration | `01-lore/02-async-migration/0010-async-migration-playbook.md` + `0020-async-migration-progress.md` | ✅ Done — shipped as CHANGELOG `[0.2.0]`. Hooks are `*Async`, `HasQueryFilter` soft-delete filter exists, analyzers (`CA2007`/`CA1849`/`VSTHRD003`/`103`/`110`) enabled in `build/common.props` **and now correctly described in `CHANGELOG.md`** (fixed 2026-10-27 — it previously named non-existent `VSTHRD2001`/`VSTHRD2002` rule IDs), SQLite integration test exists. Full current-state documentation lives in `docs/02-async-implementation/`. |
 | Lamar → `IServiceProvider` decoupling | `01-lore/03-lamar-decoupling/` | ✅ Done — merged in PR #4 (`e8209af`). `grep -rln "Lamar\|IContainer" --include=*.cs src/ test/` → 0 hits (re-run 2026-12-04). |
-| Overload-explosion → options objects | `02-forge/02-overload-options-refactor/` | ⚠️ **Partially done.** `GetAll`/`GetMultiple` collapse is done. `ExecuteQueryAsync`/`WhereAsync` (4+2 overloads) and the `includeRelatedEntities` bool threading are still present — scheduled as Phase 4 of the quality roadmap. |
+| Overload-explosion → options objects | `01-lore/04-overload-options-refactor/` | ✅ Done — executed in quality roadmap Phase 4; see its progress record. |
 | Quality roadmap (build/CI, correctness, LTS targets + CPM, coverage, query API) | `02-forge/03-quality-roadmap/` | 🚧 In progress — Phases 0–4 approved for autonomous execution 2026-12-04. |
-| Future-work backlog | `03-horizon/` | Empty — no topics staged yet. |
+| Future-work backlog | `03-horizon/` | Deferred topics recorded; none staged. |
 
 Re-verify with the grep commands cited in each topic folder's own doc before trusting
 this table on a later date; it is a snapshot, not a live view.

@@ -13,4 +13,4 @@ an owner decision.
 3. `0030-quality-roadmap-progress.md` — per-phase status, verification commands and
    their recorded results.
 
-Phase 4 executes `../02-overload-options-refactor/`; that topic closes with it.
+Phase 4 executes `../../01-lore/04-overload-options-refactor/`; that topic closes with it.

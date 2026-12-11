@@ -1,21 +1,14 @@
 # 03 — Dependency Injection
 
-**Status: stub — not yet written.** See `docs/README.md`'s recommended-structure
-table for how this folder's status should be kept current.
+Current collaborator resolution; historical context is in [Lamar decoupling](../../agent-docs/01-lore/03-lamar-decoupling/00-index.md). See [async flows](../02-async-implementation/00-index.md) for the surrounding operations.
 
-## Planned scope
+## Provider ownership and resolution
 
-- How the library resolves its own collaborators **today**: `IServiceProvider`
-  (`GetRequiredService<T>()` / `GetServices<T>()`) and, in `AddQueueProcessor`,
-  `IServiceScopeFactory` (one async scope per batch). Lamar was removed in PR #4.
-- Which classes hold the service provider directly (the three former "root points" — see
-  `agent-docs/01-lore/03-lamar-decoupling/0010-lamar-decoupling-playbook.md` §0) versus which only
-  pass it through to a base constructor.
-- Explicitly **not** a design history — how and why the move off Lamar was planned
-  lives in `agent-docs/01-lore/03-lamar-decoupling/`; this folder documents the
-  current `IServiceProvider`-based state only.
+- ``src/Xpleria.BitFlow/Providers/ReadOnlyDataProvider`4.cs`` stores the supplied `IServiceProvider`, resolves required `TStateProvider` and materializes `GetServices<TReceiver>()` into a list during construction. A TODO marks receiver-resolution error handling.
+- `MemoryReadOnlyDataProvider` (``src/Xpleria.BitFlow/Providers/MemoryReadOnlyDataProvider`5.cs``) uses the inherited provider to resolve required `TDataStore` during construction. `DbProvider` (``src/Xpleria.BitFlow.EFCore/Providers/DbProvider`6.cs``) uses the inherited provider to resolve required `TTable` when its `EntityTable` property is accessed.
+- `EntityTable` (``src/Xpleria.BitFlow.EFCore/EntityTable`3.cs``) holds its own provider and resolves required `TDbContext` in `GetDbContext()`. `DataProvider`, `MemoryDataProvider`, `GenericMemoryDataProvider`, and `FileDataProvider` forward the supplied provider to their base constructors; `DbProvider` also forwards it. Their declarations are in `src/Xpleria.BitFlow/Providers/` and `src/Xpleria.BitFlow.EFCore/Providers/`.
+- `AddQueueProcessor` retains an `IServiceScopeFactory`, resolves its state provider in an initialization scope, and resolves `TProvider` in an async scope per batch (``src/Xpleria.BitFlow/AddQueueProcessor`4.cs``).
 
-## Read order
+## Registration
 
-Read after `01-architecture-overview` and `02-async-implementation` — DI resolution
-sits inside the async call chains the previous topic traces.
+The three `AddDbContext` overloads in `src/Xpleria.BitFlow.EFCore/Extensions/ServiceCollectionServiceExtensions.cs` converge on an `AddScoped` factory for `TDbContext`. The factory resolves the selected database config and `IDbSelector` (or generic substitutes), throws `InvalidOperationException` if either is missing, configures a `DbContextOptionsBuilder<TDbContext>` through the selector and calls the supplied factory. Despite XML comments saying transient, the actual registration is **scoped**. The extension does not register the config or selector itself.
