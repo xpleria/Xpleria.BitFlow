@@ -1,14 +1,15 @@
 # 06 — TypeScript Client
 
-This page describes the checked-in source under `src/xpleria-bit-flow/`, not a verified working package. The server-side wire contract is in [real-time sync](../../agent-docs/02-forge/04-realtime-sync/0010-wire-contract.md); end-to-end client integration remains in progress.
+The TypeScript client is the npm package **`@xpleria/bit-flow`**, in its own repository
+[`xpleria/xpleria-bit-flow`](https://github.com/xpleria/xpleria-bit-flow) (not yet published to npm;
+the owner does the first publish). Client and server follow the
+[wire contract](0010-wire-contract.md). The end-to-end suite in that repo (`npm run test:e2e`,
+with `BITFLOW_E2E_SERVER_PROJECT` pointing at `test/Xpleria.BitFlow.E2EServer` here) runs two
+clients against a real server over WebSockets: CRUD broadcasts, queries, server-side writes in
+order, error propagation, and store replacement on reconnect.
 
-## Source inventory
-
-- `src/base-model.ts`, `src/data-model.ts`: `BaseModel.lastUpdated: string` and `DataModel.id: string`, with the latter extending the former.
-- `src/services/base-data.service.ts`, `read-only-data.service.ts`, `data.service.ts`: the base, read-only and mutable service classes.
-- `src/stores/read-only-data.store.ts`, `data.store.ts`: map-backed stores and event operations.
-
-Paths above are relative to `src/xpleria-bit-flow/`. The directory contains no `package.json` or `tsconfig.json`. Local imports between the listed model, service and store files resolve; `./hub.service` from `base-data.service.ts` and `../event-emitter` from both stores have no matching source file in this tree. The stores import `rxjs`, but this directory has no package manifest declaring it.
+`src/xpleria-bit-flow/` in this repo is the legacy, unbuildable source the package was ported
+from. It is superseded and kept only until the owner decides to remove it.
 
 ## Server side: Xpleria.BitFlow.SignalR
 

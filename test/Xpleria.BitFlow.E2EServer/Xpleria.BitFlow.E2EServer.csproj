@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFrameworks>net10.0</TargetFrameworks>
+    <IsPackable>false</IsPackable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Xpleria.BitFlow/Xpleria.BitFlow.csproj" />
+    <ProjectReference Include="../../src/Xpleria.BitFlow.SignalR/Xpleria.BitFlow.SignalR.csproj" />
+  </ItemGroup>
+</Project>

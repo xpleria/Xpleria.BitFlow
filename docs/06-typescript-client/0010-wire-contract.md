@@ -1,9 +1,9 @@
 # Real-time sync — wire contract (v1)
 
-**Status:** forge, being built. Owner decision 2026-12-11: "3. A. Build it" (with
-"2. B. Ordered background delivery"). The contract below is the orchestrator's design; it
-becomes settled docs (`docs/06-typescript-client/`) when both sides ship and the end-to-end
-test passes.
+**Status:** settled 2026-12-11. Owner decisions "2. B. Ordered background delivery" and
+"3. A. Build it". Both sides implement it and the end-to-end suite passes: the npm client's
+`tests-e2e/` (repo `xpleria/xpleria-bit-flow`) against `test/Xpleria.BitFlow.E2EServer` here,
+over WebSockets.
 
 Two implementations follow this file and nothing else:
 

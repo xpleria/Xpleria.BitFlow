@@ -34,6 +34,7 @@
   <Folder Name="/test/">
     <File Path="test/Directory.Build.props" />
     <File Path="test/Directory.Build.targets" />
+    <Project Path="test/Xpleria.BitFlow.E2EServer/Xpleria.BitFlow.E2EServer.csproj" />
     <Project Path="test/Xpleria.BitFlow.SignalR.Tests/Xpleria.BitFlow.SignalR.Tests.csproj" />
     <Project Path="test/Xpleria.BitFlow.UnitTests/Xpleria.BitFlow.UnitTests.csproj" />
     <Project Path="test/Xpleria.BitFlow.IntegrationTests/Xpleria.BitFlow.IntegrationTests.csproj" />
