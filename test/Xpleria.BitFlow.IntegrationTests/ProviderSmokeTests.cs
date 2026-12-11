@@ -29,7 +29,9 @@ using Xpleria.BitFlow.StateProviders;
 using Xunit;
 
 /// <summary>
-/// A fact that is skipped when no Docker daemon answers. Set <c>BITFLOW_REQUIRE_DOCKER=1</c> to
+/// A fact that is skipped when no Docker daemon running Linux containers answers (the database
+/// images are Linux images; a Windows-containers daemon, as on GitHub's Windows runners, cannot
+/// run them). Set <c>BITFLOW_REQUIRE_DOCKER=1</c> to
 /// turn the skip into a failure (tools/gate.sh does this when Docker is running), so a slow
 /// daemon cannot silently skip the suite.
 /// </summary>
@@ -41,7 +43,7 @@ public sealed class DockerFactAttribute : FactAttribute
     {
         if (!DockerAvailable.Value && Environment.GetEnvironmentVariable("BITFLOW_REQUIRE_DOCKER") != "1")
         {
-            this.Skip = "Docker daemon is unavailable (docker info timed out or failed).";
+            this.Skip = "No Docker daemon with Linux containers (docker info timed out, failed or reported another OS type).";
         }
     }
 
@@ -49,7 +51,7 @@ public sealed class DockerFactAttribute : FactAttribute
     {
         try
         {
-            using var process = Process.Start(new ProcessStartInfo("docker", "info --format {{.ServerVersion}}")
+            using var process = Process.Start(new ProcessStartInfo("docker", "info --format {{.OSType}}")
             {
                 CreateNoWindow = true,
                 UseShellExecute = false,
@@ -69,7 +71,8 @@ public sealed class DockerFactAttribute : FactAttribute
                 return false;
             }
 
-            return process.ExitCode == 0;
+            return process.ExitCode == 0
+                && string.Equals(process.StandardOutput.ReadToEnd().Trim(), "linux", StringComparison.OrdinalIgnoreCase);
         }
         catch (System.ComponentModel.Win32Exception)
         {
