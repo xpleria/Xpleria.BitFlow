@@ -5,7 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.2.0] - 2026-12-11
+
+First published release. No earlier version was published, so the "breaking" and
+"behavioural" notes below (and the sections under "Unpublished history") compare with earlier,
+unpublished code only; they matter if you built against that source.
 
 ### ⚠️ Behavioural changes
 
@@ -128,9 +132,13 @@ See `docs/04-data-provider-model/` for the full composition order.
   9.0.21; clears GHSA-846f-f764-76mx and GHSA-2fmv-rv2c-59x7).
 - Pipeline moved to the .NET 10 SDK image; tests run on every target runtime.
 
-## [0.2.0] - 2026-09-30
+## Unpublished history
 
-### ⚠️ BREAKING CHANGES
+Internal development before the first release; nothing below was published.
+
+### Internal 0.2.0 work (until 2026-09-30)
+
+#### ⚠️ BREAKING CHANGES
 
 This release converts the entire library to a fully asynchronous, `Task`-/`ValueTask`-/`IAsyncEnumerable`-based API.
 **All public interface method signatures have changed.** Consumers must update their code to use the new async methods.
@@ -165,7 +173,7 @@ This release converts the entire library to a fully asynchronous, `Task`-/`Value
 - `excludeRelatedEntities` → `includeRelatedEntities` (logic inverted for clarity)
 - `QueryOptions.ExcludeRelatedEntities` → `QueryOptions.IncludeRelatedEntities`
 
-### Added
+#### Added
 
 - **Global EF Core soft-delete query filter**: `ModelBuilderExtension.ApplySoftDeleteQueryFilter(ModelBuilder)` automatically adds `HasQueryFilter(e => !e.IsDeleted)` for all entities implementing `IEntity`. Call this in your `DbContext.OnModelCreating`.
 - `QueryOptions<TEntity>` record in `Xpleria.BitFlow.EFCore.Config` for unified query composition.
@@ -174,7 +182,7 @@ This release converts the entire library to a fully asynchronous, `Task`-/`Value
 - `AddQueueProcessor.DrainTimeout` — the grace period (default 5 s) allowed for the queue to drain on shutdown before the consumer is aborted.
 - Analyzers enabled as errors in library projects: `CA2007` (ConfigureAwait), `CA1849` (async/await), `VSTHRD003`, `VSTHRD103`, `VSTHRD110`.
 
-### Changed
+#### Changed
 
 - All `lock` statements in library code replaced with `SemaphoreSlim` where the critical section contains `await`.
 - `StateProvider.ExecuteThreadSafeAsync` is reentrant again. `SemaphoreSlim` is not reentrant, so a nested call made from within the gate on the same logical flow (for example a state-provider override calling back into a gated provider method) would deadlock; a reentrancy guard restores the previous `Monitor` semantics.
@@ -186,7 +194,7 @@ This release converts the entire library to a fully asynchronous, `Task`-/`Value
 - `DataStore` remains synchronous, backed by `ConcurrentDictionary` — no async overhead for pure in-memory operations.
 - Source generators updated with required `using` statements for compilation.
 
-### Fixed
+#### Fixed
 
 - Source generator compilation errors (missing `using System.Collections.Generic`, `System.Linq`, `System`).
 - `AddQueueProcessor.CompleteAsync` signature and implementation.
@@ -196,7 +204,7 @@ This release converts the entire library to a fully asynchronous, `Task`-/`Value
 - `AddQueueProcessor` no longer leaves a pre-loop fault unobserved: the consumer loop is wrapped so a failure is logged rather than surfacing only at disposal.
 - Added regression tests covering gate reentrancy, `Flush` being terminal, dispose-time draining, bounded shutdown when a provider's batch write hangs, `SetCancellationToken` propagation, and the surviving `ExecuteQueryAsync` `Func` overload, plus an `EntityTable` CRUD integration test against SQLite (the playbook's Phase D gate).
 
-### Migration Guide
+#### Migration Guide
 
 1. **Update all calls** to use the new `Async` suffix methods with `await`.
 2. **Add `CancellationToken`** parameters where required (default `CancellationToken.None` for fire-and-forget).
@@ -207,9 +215,9 @@ This release converts the entire library to a fully asynchronous, `Task`-/`Value
 7. **Remove any `.Result`/`.Wait()`/`.GetAwaiter().GetResult()`** — the analyzer will now flag these as errors.
 8. **Replace `ExecuteQueryAsync(Action<...>)` calls** with the remaining `Func<...>` overloads — the `Action` overloads could not express a query and have been removed.
 
-## [0.1.0] - 2024-XX-XX
+### Internal 0.1.0 work (2024)
 
-### Added
+#### Added
 
 - Initial release of Xpleria.BitFlow reactive data flow library
 - In-memory providers, EF Core providers, entity tables, DI extensions
