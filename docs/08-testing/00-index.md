@@ -49,8 +49,9 @@ the package's own `IDbSelector`**. Scenarios: add + get round trip; predicate + 
 skip + count page (SQL translation on that engine); detached update persists; hard delete;
 soft delete hidden by the query filter; `LastUpdated` filter in UTC.
 
-`[DockerFact]` runs `docker info` once (5 s timeout, cached) and skips every test with a
-reason when it fails. The Bitbucket pipeline and `tools/ci-local.sh` have no Docker daemon,
+`[DockerFact]` runs `docker info` once (30 s timeout, cached) and skips every test with a
+reason when it fails, unless `BITFLOW_REQUIRE_DOCKER=1` is set — then the tests run and fail
+instead. `tools/gate.sh` sets it for the host run whenever `docker info` succeeds there. The Bitbucket pipeline and `tools/ci-local.sh` have no Docker daemon,
 so the integration tests run only where Docker is available:
 
 ```sh
