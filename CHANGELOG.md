@@ -48,11 +48,22 @@ See `docs/04-data-provider-model/` for the full composition order.
 
 ### Added
 
+- `test/Xpleria.BitFlow.IntegrationTests`: Docker (Testcontainers) smoke tests for the
+  PostgreSQL, MySQL and SQL Server packages; skipped when Docker is unavailable.
+- `tools/gate.sh` / `tools/ci-local.sh`: the local merge gate and pipeline-step runner.
+- Package metadata: repository/project URLs, tags, README in every package, embedded
+  untracked sources, deterministic CI builds, package validation.
+- The `[GenerateGenericArity]` source generator ships as an analyzer in
+  `Xpleria.BitFlow.Abstractions`.
 - `ITableConfig.SoftDelete` (default interface member, `false`) and the optional `softDelete`
   argument on `TableConfig`. When `true`, `DbProvider.DeleteAsync` marks the entity deleted
   (`IsDeleted`) instead of removing the row. The default keeps the previous hard delete.
 
 ### Fixed
+
+- Symbol packages: `SymbolsPackageFormat` typo meant `snupkg` was never applied.
+- `AddDbContext` XML docs said transient; the registration is scoped.
+- Provider package descriptions ("Conntector", "PostgresSQL").
 
 - `EntityTable.GetAllAsync` with both `QueryOptions.Count` and `QueryOptions.Predicate` returned
   fewer than `Count` matches: the limit was applied before the predicate. The limit now counts
@@ -154,6 +165,10 @@ This release converts the entire library to a fully asynchronous, `Task`-/`Value
 - Source generators updated with required `using` statements for compilation.
 
 ### Fixed
+
+- Symbol packages: `SymbolsPackageFormat` typo meant `snupkg` was never applied.
+- `AddDbContext` XML docs said transient; the registration is scoped.
+- Provider package descriptions ("Conntector", "PostgresSQL").
 
 - Source generator compilation errors (missing `using System.Collections.Generic`, `System.Linq`, `System`).
 - `AddQueueProcessor.CompleteAsync` signature and implementation.

@@ -45,7 +45,7 @@ written, in the same commit that writes it. A topic marked "Stub" has only a
 | 05 | `05-ef-core-providers` | The four database-backend provider projects (SQLite, MySQL, PostgreSQL, SQL Server) — what each `IDbSelector` implementation actually configures, and why they stay synchronous (`DbContextOptionsBuilder` composition, no I/O). | Stub |
 | 06 | `06-typescript-client` | The checked-in TypeScript sources, imports, service/store behavior, and current real-time integration gaps. | Written (2026-12-11) |
 | 07 | `07-build-and-versioning` | LTS-only multi-targeting (`net6.0`/`net8.0`/`net10.0`), Central Package Management and security pins, the `build/common*.props` chain, analyzer/warnings-as-errors configuration, package versioning, CI. | Written (2026-12-04) |
-| 08 | `08-testing` | The unit test project's actual structure and coverage — what `AsyncMigrationRegressionTests.cs`, `ProviderAndStateTests.cs`, `SqliteEntityTableTests.cs`, etc. each assert, and where coverage is thin. | Stub |
+| 08 | `08-testing` | The unit test project's actual structure and coverage — what `AsyncMigrationRegressionTests.cs`, `ProviderAndStateTests.cs`, `SqliteEntityTableTests.cs`, etc. each assert; the Docker integration tests; measured coverage. | Written (2026-12-11) |
 
 Re-derive this table's topic list, not just its Status column, if the project's shape
 changes enough that a topic should split, merge, or a new one is needed — don't let a
