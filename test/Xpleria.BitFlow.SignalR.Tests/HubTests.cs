@@ -99,8 +99,10 @@ public sealed class HubTests
         await provider.AddAsync(new Model { Id = 1 });
         var connecting = client.StartAsync();
 
-        // The snapshot contains 1 but is queued behind 1's broadcast, so nothing reaches the client yet.
-        await Task.Delay(300);
+        // Once the server has registered the connection, the snapshot (which contains 1) is queued
+        // behind 1's broadcast, so nothing reaches the client until the queue is released.
+        await server.Services.GetRequiredService<ConnectedSignal>().Connected.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        await Task.Delay(200);
         Assert.False(log.Reader.TryRead(out var early), early);
         release.SetResult(true);
         await connecting.WaitAsync(TimeSpan.FromSeconds(10));
@@ -129,6 +131,7 @@ public sealed class HubTests
         .ConfigureServices(services =>
         {
             services.AddBitFlowHub<TestHub, Model>();
+            services.AddSingleton<ConnectedSignal>();
             services.AddSingleton<DataStore<int, Model>>();
             services.AddSingleton<StateProvider<Model>>();
             services.AddSingleton<TestProvider>();
@@ -163,7 +166,22 @@ public sealed class Model : DataModel<int>
 
 public sealed class TestHub : DataHub<int, Model>
 {
-    public TestHub(IDataProvider<int, Model> provider, ILogger<ReadOnlyDataHub<int, Model>> logger) : base(provider, logger) { }
+    private readonly ConnectedSignal signal;
+
+    public TestHub(IDataProvider<int, Model> provider, ILogger<ReadOnlyDataHub<int, Model>> logger, ConnectedSignal signal)
+        : base(provider, logger) => this.signal = signal;
+
+    public override Task OnConnectedAsync()
+    {
+        // SignalR registers the connection (Clients.All) before it calls the hub's OnConnectedAsync.
+        this.signal.Connected.TrySetResult(true);
+        return base.OnConnectedAsync();
+    }
+}
+
+public sealed class ConnectedSignal
+{
+    public TaskCompletionSource<bool> Connected { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 }
 
 public sealed class TestProvider : MemoryDataProvider<int, Model, HubBroadcastReceiver<TestHub, Model>, DataStore<int, Model>, StateProvider<Model>>
