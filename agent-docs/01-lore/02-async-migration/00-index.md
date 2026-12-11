@@ -12,13 +12,13 @@ implementation lives in `docs/02-async-implementation/`, not here.
 2. `0020-async-migration-progress.md` — the audit that verified the playbook against source (former
    root `ASYNC_MIGRATION_PENDING_WORK.md`), with a **Progress update** section
    appended 2026-10-27 closing out every gap the original audit found (one by design,
-   one tracked in `02-forge/02-overload-options-refactor/`).
+   one tracked in `01-lore/04-overload-options-refactor/`).
 
 ## Cross-references
 
 - `docs/02-async-implementation/` — the current-state, fact-checked documentation of
   the async implementation these files describe the *history* of. If you're asking
   "what does the async code do today", read that folder, not this one.
-- `agent-docs/02-forge/02-overload-options-refactor/` — the one item this migration's
+- `agent-docs/01-lore/04-overload-options-refactor/` — the one item this migration's
   audit found still open (`ExecuteQueryAsync`/`WhereAsync` reconciliation), now tracked
   as its own active topic.

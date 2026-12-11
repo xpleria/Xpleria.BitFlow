@@ -7,12 +7,12 @@ organised as topic subfolders (`xx-topic-slug/`), same convention as `02-forge/`
 
 ## Topics
 
-None yet — this folder is currently empty of topics. When a future-work idea is
-identified (for example, from `01-lore/01-project-overhaul/0010-project-overhaul-overview.md`'s three
-never-picked-up points: telescoping generics, project count/multi-targeting, and
-client/server contract generation), give it its own numbered topic subfolder here with
-a `00-index.md` describing the idea and why it isn't staged yet — not a flat file at
-this level.
+- [Receiver and state notifications outside the lock](01-notification-lock-ordering/00-index.md)
+- [Receiver resolution errors](02-receiver-resolution-errors/00-index.md)
+- [TypeScript client and real-time sync](03-typescript-realtime-direction/00-index.md)
+- [Telescoping generics](04-telescoping-generics/00-index.md)
+- [Project count](05-project-count/00-index.md)
+- [Client/server contract generation](06-client-server-contract-generation/00-index.md)
 
 ## Promotion path
 

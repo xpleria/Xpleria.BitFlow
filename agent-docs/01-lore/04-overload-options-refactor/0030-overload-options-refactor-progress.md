@@ -1,6 +1,6 @@
 # Overload Options Refactor — Progress Tracker
 
-**Done — executed as Phase 4 of `../03-quality-roadmap/` (branch `feature/query-options`, 2026-12-04); results in `../03-quality-roadmap/0030-quality-roadmap-progress.md`.**
+**Done — executed as Phase 4 of `../../02-forge/03-quality-roadmap/` (branch `feature/query-options`, 2026-12-04); results in `../../02-forge/03-quality-roadmap/0030-quality-roadmap-progress.md`.**
 The decisions recorded under "Decisions taken before implementation" below were written
 before the code, as §2 of the plan requires. The sections after them are the historical
 state as of 2026-10-26 and are kept unchanged.
