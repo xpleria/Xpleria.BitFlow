@@ -73,6 +73,17 @@ build, tests on every test target (the .NET 8 runtime is installed next to the S
 JUnit results under `test-results/`; a parallel ReSharper `inspectcode` step reports
 without failing. The gate a change must pass is in `AGENTS.md` ("Build gate").
 
+Local equivalents (Docker required for the Linux part):
+
+- `sh tools/ci-local.sh` runs a pipeline step in the pipeline's image on a clean copy
+  of the working tree (no `bin`/`obj`/`.git`). The commands are read from
+  `bitbucket-pipelines.yml`, so the two cannot drift. `STEP="Inspect the code"` selects
+  the other step. Last line: `CI_LOCAL_EXIT=<code>`.
+- `sh tools/gate.sh` = host Release build + every test project on every target +
+  `ci-local.sh`. Last line: `GATE_EXIT=<code>`; `SKIP_LINUX=1` skips the Docker part.
+- `*.sh` files are checked out with LF (`.gitattributes`), so they run in git-bash and
+  in Linux containers alike.
+
 ## Read order
 
 Read after `02-async-implementation` (the analyzer rules it documents originate in
