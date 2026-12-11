@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <Description>Contains the SQLite Conntector for Entity Framework Core.</Description>
+    <Description>BitFlow Entity Framework Core provider for SQLite.</Description>
   </PropertyGroup>
 
   <ItemGroup>
