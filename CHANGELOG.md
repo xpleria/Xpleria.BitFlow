@@ -48,6 +48,8 @@ See `docs/04-data-provider-model/` for the full composition order.
 
 ### Added
 
+- MIT license (`LICENSE`, `PackageLicenseExpression`); copyright holder Neil Patrao in
+  package metadata and source headers.
 - `test/Xpleria.BitFlow.IntegrationTests`: Docker (Testcontainers) smoke tests for the
   PostgreSQL, MySQL and SQL Server packages; skipped when Docker is unavailable.
 - `tools/gate.sh` / `tools/ci-local.sh`: the local merge gate and pipeline-step runner.
