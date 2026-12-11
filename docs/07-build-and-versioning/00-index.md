@@ -63,8 +63,16 @@ anywhere in the graph fails the build. That is the intended alarm.
 
 - One version for all packages: `<Version>` in `build/common.prod.props` (currently
   `0.2.0`). `CHANGELOG.md` keeps an `[Unreleased]` section.
-- Release builds pack (`GeneratePackageOnBuild`) with `.snupkg` symbols and copy each
-  `.nupkg` to `outputs/packages/` (git-ignored).
+- Release builds pack (`GeneratePackageOnBuild`) with `.snupkg` symbols in each project’s
+  `bin/Release` and copy each `.nupkg` to `outputs/packages/` (git-ignored).
+- Shared package metadata supplies the public Bitbucket repository and project URLs,
+  repository type, tags, copyright and root `README.md`. The SDK’s built-in Bitbucket
+  SourceLink provider embeds commit-specific source mappings; untracked sources are embedded.
+- Deterministic builds are enabled; `ContinuousIntegrationBuild` is enabled when
+  `BITBUCKET_BUILD_NUMBER` is set or `CI=true`. Package validation runs without a baseline.
+- The abstractions package includes the generic-arity source generator as an analyzer so
+  consumers of its public generation attribute receive it, including via dependencies.
+- License metadata is intentionally unset pending an owner decision.
 
 ## CI
 

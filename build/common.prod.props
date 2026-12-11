@@ -9,6 +9,14 @@
 
 		<Nullable>enable</Nullable>
 		<Deterministic>true</Deterministic>
+		<ContinuousIntegrationBuild Condition="'$(BITBUCKET_BUILD_NUMBER)' != '' Or '$(CI)' == 'true'">true</ContinuousIntegrationBuild>
+		<EmbedUntrackedSources>true</EmbedUntrackedSources>
+		<RepositoryUrl>https://bitbucket.org/xpleria/xpleria.bitflow</RepositoryUrl>
+		<RepositoryType>git</RepositoryType>
+		<PackageProjectUrl>https://bitbucket.org/xpleria/xpleria.bitflow</PackageProjectUrl>
+		<PackageTags>BitFlow;data;providers;state;EntityFrameworkCore</PackageTags>
+		<PackageReadmeFile>README.md</PackageReadmeFile>
+		<EnablePackageValidation>true</EnablePackageValidation>
 
 		<EnableNETAnalyzers>true</EnableNETAnalyzers>
 		<GenerateDocumentationFile>true</GenerateDocumentationFile>
@@ -18,13 +26,17 @@
 		<IsPackable>true</IsPackable>
 		<PublishRepositoryUrl>true</PublishRepositoryUrl>
 		<IncludeSymbols>true</IncludeSymbols>
-		<SymbolsPackageFormat>snupkg</SymbolsPackageFormat>
+		<SymbolPackageFormat>snupkg</SymbolPackageFormat>
 		<AllowedPackageExtensionsInPackageBuildOutputFolder>$(AllowedPackageExtensionsInPackageBuildOutputFolder);.pdb</AllowedPackageExtensionsInPackageBuildOutputFolder>
 	</PropertyGroup>
 
 	<PropertyGroup Condition="'$(Configuration)'=='Release' AND !$(AssemblyName.Contains('UnitTest')) AND '$(OutputType)' == 'Library'">
 		<GeneratePackageOnBuild>true</GeneratePackageOnBuild>
 	</PropertyGroup>
+
+	<ItemGroup>
+		<None Include="$(MSBuildThisFileDirectory)..\README.md" Pack="true" PackagePath="/" />
+	</ItemGroup>
 
 	<Target Name="DeletePackage" AfterTargets="Pack" Condition="'$(Configuration)'=='Release'">
 		<PropertyGroup>

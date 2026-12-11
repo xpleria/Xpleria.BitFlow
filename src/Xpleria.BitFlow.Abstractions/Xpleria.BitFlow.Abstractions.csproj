@@ -5,4 +5,8 @@
 		<RootNamespace>$(MSBuildProjectName.Replace(" ", "_").Replace(".Abstractions", ""))</RootNamespace>
   </PropertyGroup>
 
+  <ItemGroup>
+    <None Include="..\Xpleria.BitFlow.SourceGenerators\bin\$(Configuration)\netstandard2.0\Xpleria.BitFlow.SourceGenerators.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
+  </ItemGroup>
+
 </Project>
