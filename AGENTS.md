@@ -84,11 +84,11 @@ A change is green only when **both** pass:
 1. Windows: `dotnet build Xpleria.BitFlow.slnx -c Release` (warnings are errors in Release —
    a Debug build is not evidence) and `dotnet test Xpleria.BitFlow.slnx -c Release --no-build`,
    one result line per test target framework.
-2. Linux: the `Build and Test` step of `bitbucket-pipelines.yml` in its own image. The
-   filesystem there is case-sensitive, so a file-name casing mistake (`Directory.build.props`,
-   `BitFLow.csproj`) only shows up here. Bitbucket runs it on every push when the workspace
-   has build minutes; otherwise run the step's script in `mcr.microsoft.com/dotnet/sdk:10.0`
-   with Docker against a copy of the tracked tree.
+2. Linux: `tools/ci-linux.sh` (what the GitHub Actions Linux job runs) in
+   `mcr.microsoft.com/dotnet/sdk:10.0`. The filesystem there is case-sensitive, so a file-name
+   casing mistake (`Directory.build.props`, `BitFLow.csproj`) only shows up here. GitHub
+   Actions runs it on every push to `main` and every pull request; `tools/ci-local.sh` runs it
+   locally with Docker against a copy of the working tree.
 
 `sh tools/gate.sh` runs both (needs Docker running; ends with `GATE_EXIT=0` when green).
 Details in `docs/07-build-and-versioning/`.

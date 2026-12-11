@@ -52,8 +52,9 @@ soft delete hidden by the query filter; `LastUpdated` filter in UTC.
 
 `[DockerFact]` runs `docker info` once (30 s timeout, cached) and skips every test with a
 reason when it fails, unless `BITFLOW_REQUIRE_DOCKER=1` is set — then the tests run and fail
-instead. `tools/gate.sh` sets it for the host run whenever `docker info` succeeds there. The Bitbucket pipeline and `tools/ci-local.sh` have no Docker daemon,
-so the integration tests run only where Docker is available:
+instead. `tools/gate.sh` sets it for the host run whenever `docker info` succeeds there. The GitHub Actions Linux job has Docker and sets `BITFLOW_REQUIRE_DOCKER=1`, so they run
+there on every push. `tools/ci-local.sh` and the Windows CI job have no Linux Docker daemon and
+skip them. Locally they run wherever Docker is available:
 
 ```sh
 dotnet test test/Xpleria.BitFlow.IntegrationTests -c Release

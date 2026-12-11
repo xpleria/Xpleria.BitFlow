@@ -15,7 +15,7 @@ files and a clean Release build). History and reasoning live in
 | `build/common.props` | Shared: C# 12, nullable/implicit usings, analyzers, warnings-as-errors in Release, the source-generator reference. |
 | `build/stylecop.json` | StyleCop settings (file header text). |
 
-The `Directory.Build.*` names are case-sensitive on Linux, where the pipeline runs.
+The `Directory.Build.*` names are case-sensitive on Linux, where CI runs.
 
 ## Target frameworks
 
@@ -65,11 +65,11 @@ anywhere in the graph fails the build. That is the intended alarm.
   `0.2.0`). `CHANGELOG.md` keeps an `[Unreleased]` section.
 - Release builds pack (`GeneratePackageOnBuild`) with `.snupkg` symbols in each project’s
   `bin/Release` and copy each `.nupkg` to `outputs/packages/` (git-ignored).
-- Shared package metadata supplies the public Bitbucket repository and project URLs,
-  repository type, tags, copyright and root `README.md`. The SDK’s built-in Bitbucket
+- Shared package metadata supplies the public GitHub repository and project URLs,
+  repository type, tags, copyright and root `README.md`. The SDK’s built-in GitHub
   SourceLink provider embeds commit-specific source mappings; untracked sources are embedded.
 - Deterministic builds are enabled; `ContinuousIntegrationBuild` is enabled when
-  `BITBUCKET_BUILD_NUMBER` is set or `CI=true`. Package validation runs without a baseline.
+  `CI=true` (set by GitHub Actions and by `tools/ci-local.sh`). Package validation runs without a baseline.
 - The abstractions package includes the generic-arity source generator as an analyzer so
   consumers of its public generation attribute receive it, including via dependencies.
 - License: MIT (`PackageLicenseExpression` in `build/common.prod.props`; text in root
@@ -78,17 +78,32 @@ anywhere in the graph fails the build. That is the intended alarm.
 
 ## CI
 
-`bitbucket-pipelines.yml`, image `mcr.microsoft.com/dotnet/sdk:10.0`: restore, Release
-build, tests on every test target (the .NET 8 runtime is installed next to the SDK),
-JUnit results under `test-results/`; a parallel ReSharper `inspectcode` step reports
-without failing. The gate a change must pass is in `AGENTS.md` ("Build gate").
+GitHub Actions (repository `xpleria/Xpleria.BitFlow`, moved from Bitbucket 2026-12-11).
+
+- `.github/workflows/ci.yml`, on every push to `main` and every pull request:
+  - **Build and test (Linux)**: `tools/ci-linux.sh` on `ubuntu-latest` (restore, Release build,
+    tests on every target; TRX results uploaded). Docker is available there, so
+    `BITFLOW_REQUIRE_DOCKER=1` makes the database smoke tests run rather than skip.
+  - **Build and test (Windows)**: Release build and tests on `windows-latest`; the database smoke
+    tests skip (no Linux containers).
+  - **End-to-end**: checks out `xpleria/xpleria-bit-flow` and runs its `npm run test:e2e`
+    against `test/Xpleria.BitFlow.E2EServer` (see `docs/06-typescript-client/`).
+  - **inspectcode**: ReSharper report as an artifact; does not fail the run.
+- `.github/workflows/release.yml`, manual (`workflow_dispatch`): build, test and pack the
+  version in `build/common.props`; packages uploaded as the `packages` artifact. With the
+  `publish` input ticked it pushes them to nuget.org with Trusted Publishing (OIDC via
+  `NuGet/login`, GitHub environment `release`, secret `NUGET_USER`). The first publish of each
+  package is done by hand by the owner; the nuget.org policy (owner xpleria, repository
+  `Xpleria.BitFlow`, workflow `release.yml`, environment `release`) is created by the owner.
+
+The gate a change must pass is in `AGENTS.md` ("Build gate").
 
 Local equivalents (Docker required for the Linux part):
 
-- `sh tools/ci-local.sh` runs a pipeline step in the pipeline's image on a clean copy
-  of the working tree (no `bin`/`obj`/`.git`). The commands are read from
-  `bitbucket-pipelines.yml`, so the two cannot drift. `STEP="Inspect the code"` selects
-  the other step. Last line: `CI_LOCAL_EXIT=<code>`.
+- `sh tools/ci-local.sh` runs `tools/ci-linux.sh` (the commands the Linux CI job runs, so the
+  two cannot drift) in `mcr.microsoft.com/dotnet/sdk:10.0` on a clean copy of the working tree
+  (no `bin`/`obj`/`.git`). No Docker inside the container, so the smoke tests skip there.
+  Last line: `CI_LOCAL_EXIT=<code>`.
 - `sh tools/gate.sh` = host Release build + every test project on every target +
   `ci-local.sh`. Last line: `GATE_EXIT=<code>`; `SKIP_LINUX=1` skips the Docker part.
 - `*.sh` files are checked out with LF (`.gitattributes`), so they run in git-bash and

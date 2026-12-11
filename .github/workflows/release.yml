@@ -1,0 +1,73 @@
+name: Release
+
+# Manual only. "pack" builds, tests and packs the version in build/common.props and uploads
+# the .nupkg/.snupkg files as an artifact (download them for a manual upload to nuget.org).
+# "publish" pushes them with nuget.org Trusted Publishing; it runs only when the "publish"
+# input is ticked and needs:
+#   - a nuget.org Trusted Publishing policy: owner xpleria, repository Xpleria.BitFlow,
+#     workflow file release.yml, environment release;
+#   - a GitHub environment named "release" (add required reviewers there to gate it);
+#   - the repository secret NUGET_USER = the nuget.org profile name (not the email).
+# The first publish of each package is done by hand; use this workflow after that.
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Push the packages to nuget.org (Trusted Publishing)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+      - run: sh tools/ci-linux.sh
+        env:
+          BITFLOW_REQUIRE_DOCKER: "1"
+      - run: dotnet pack Xpleria.BitFlow.slnx -c Release --no-build -o packages
+      - run: ls -l packages
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages
+          path: |
+            packages/*.nupkg
+            packages/*.snupkg
+          if-no-files-found: error
+
+  publish:
+    needs: pack
+    if: ${{ inputs.publish }}
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: packages
+          path: packages
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: NuGet login (OIDC to a short-lived API key)
+        id: login
+        uses: NuGet/login@v1
+        with:
+          user: ${{ secrets.NUGET_USER }}
+      - name: Push
+        run: >
+          dotnet nuget push "packages/*.nupkg"
+          --api-key "${{ steps.login.outputs.NUGET_API_KEY }}"
+          --source https://api.nuget.org/v3/index.json
+          --skip-duplicate

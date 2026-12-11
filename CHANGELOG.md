@@ -101,6 +101,12 @@ See `docs/04-data-provider-model/` for the full composition order.
 
 ### Changed
 
+- The repository moved from Bitbucket to GitHub (`xpleria/Xpleria.BitFlow`); history rewritten
+  to the GitHub no-reply author address. CI is GitHub Actions (`.github/workflows/ci.yml`:
+  Linux with Docker smoke tests, Windows, end-to-end with the npm client, inspectcode);
+  `release.yml` packs on demand and can publish with nuget.org Trusted Publishing.
+  Package repository/project URLs point to GitHub. `bitbucket-pipelines.yml` removed;
+  `tools/ci-linux.sh` holds the Linux commands for both CI and `tools/ci-local.sh`.
 - Parameter names aligned across the provider hierarchy (StyleCop SA1315):
   `IReadOnlyDataProvider.AddRangeAsync(dataObjects, …)`, `IAddQueueProcessor.EnqueueAdd(dataObject)`,
   `DbProvider.AddAsync/AddRangeAsync/UpdateAsync(dataObject(s), …)`. Only callers that pass

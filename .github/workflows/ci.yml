@@ -1,0 +1,91 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Build and test (Linux)
+    runs-on: ubuntu-latest
+    env:
+      # Docker is available on the runner, so the database smoke tests must run, not skip.
+      BITFLOW_REQUIRE_DOCKER: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+      - run: sh tools/ci-linux.sh
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: test-results/
+
+  build-and-test-windows:
+    name: Build and test (Windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+      - run: dotnet build Xpleria.BitFlow.slnx -c Release
+      # Windows runners have no Linux containers: the database smoke tests skip here.
+      - run: dotnet test Xpleria.BitFlow.slnx -c Release --no-build
+
+  e2e:
+    name: End-to-end with @xpleria/bit-flow
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: server
+      - uses: actions/checkout@v4
+        with:
+          repository: xpleria/xpleria-bit-flow
+          path: client
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - run: dotnet build server/test/Xpleria.BitFlow.E2EServer -c Release
+      - run: npm ci
+        working-directory: client
+      - run: npm run test:e2e
+        working-directory: client
+        env:
+          BITFLOW_E2E_SERVER_PROJECT: ${{ github.workspace }}/server/test/Xpleria.BitFlow.E2EServer
+
+  inspect:
+    name: ReSharper inspectcode (report only)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: |
+          dotnet new tool-manifest
+          dotnet tool install JetBrains.ReSharper.GlobalTools
+          dotnet jb inspectcode Xpleria.BitFlow.slnx --output=linter-reports/inspectcode.xml
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linter-reports
+          path: linter-reports/
