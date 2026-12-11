@@ -72,7 +72,9 @@ anywhere in the graph fails the build. That is the intended alarm.
   `BITBUCKET_BUILD_NUMBER` is set or `CI=true`. Package validation runs without a baseline.
 - The abstractions package includes the generic-arity source generator as an analyzer so
   consumers of its public generation attribute receive it, including via dependencies.
-- License metadata is intentionally unset pending an owner decision.
+- License: MIT (`PackageLicenseExpression` in `build/common.prod.props`; text in root
+  `LICENSE`). Copyright holder Neil Patrao: `Copyright` in `build/common.props`, and the
+  source-file header enforced by StyleCop from `build/stylecop.json`.
 
 ## CI
 

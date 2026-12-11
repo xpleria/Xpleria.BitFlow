@@ -1,6 +1,6 @@
 // -------------------------------------------------------------------------------
-// <copyright file="AsyncMigrationRegressionTests.cs" company="Xpleria.com">
-//   Copyright (c) 2024 Xpleria.com. All rights reserved.
+// <copyright file="AsyncMigrationRegressionTests.cs" company="Neil Patrao">
+//   Copyright (c) Neil Patrao. Licensed under the MIT License.
 // </copyright>
 // -------------------------------------------------------------------------------
 #pragma warning disable CS1591, SA1028, SA1402, SA1518, SA1600, SA1602, SA1633, SA1649

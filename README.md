@@ -188,4 +188,5 @@ npm run build
 ## 📄 License & Credits
 
 - **Author**: Neil Patrao ([Xpleria.com](https://xpleria.com))
-- **Copyright**: (c) 2021-2024 Neil Patrao. All rights reserved.
+- **Copyright**: (c) 2021-2026 Neil Patrao.
+- **License**: [MIT](LICENSE).

@@ -16,6 +16,7 @@
 		<PackageProjectUrl>https://bitbucket.org/xpleria/xpleria.bitflow</PackageProjectUrl>
 		<PackageTags>BitFlow;data;providers;state;EntityFrameworkCore</PackageTags>
 		<PackageReadmeFile>README.md</PackageReadmeFile>
+		<PackageLicenseExpression>MIT</PackageLicenseExpression>
 		<EnablePackageValidation>true</EnablePackageValidation>
 
 		<EnableNETAnalyzers>true</EnableNETAnalyzers>

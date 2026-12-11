@@ -1,6 +1,6 @@
 // -------------------------------------------------------------------------------
-// <copyright file="Diagnostics.cs" company="Xpleria.com">
-//   Copyright (c) 2024 Xpleria.com. All rights reserved.
+// <copyright file="Diagnostics.cs" company="Neil Patrao">
+//   Copyright (c) Neil Patrao. Licensed under the MIT License.
 // </copyright>
 // -------------------------------------------------------------------------------
 
