@@ -89,8 +89,9 @@ GitHub Actions (repository `xpleria/Xpleria.BitFlow`, moved from Bitbucket 2026-
   - **End-to-end**: checks out `xpleria/xpleria-bit-flow` and runs its `npm run test:e2e`
     against `test/Xpleria.BitFlow.E2EServer` (see `docs/06-typescript-client/`).
   - **inspectcode**: ReSharper report as an artifact; does not fail the run.
-- `.github/workflows/release.yml`, manual (`workflow_dispatch`): build, test and pack the
-  version in `build/common.props`; packages uploaded as the `packages` artifact. With the
+- `.github/workflows/release.yml`, on a pushed tag `v<version>` or by hand: build, test and pack
+  the version in `build/common.prod.props` (a tag run fails if the tag does not match it);
+  packages uploaded as the `packages-<tag or branch>` artifact. A tag run never publishes. With the
   `publish` input ticked it pushes them to nuget.org with Trusted Publishing (OIDC via
   `NuGet/login`, GitHub environment `release`, secret `NUGET_USER`). The first publish of each
   package is done by hand by the owner; the nuget.org policy (owner xpleria, repository

@@ -1,16 +1,19 @@
 name: Release
 
-# Manual only. "pack" builds, tests and packs the version in build/common.props and uploads
-# the .nupkg/.snupkg files as an artifact (download them for a manual upload to nuget.org).
+# Runs on a pushed version tag (v0.2.0) or by hand. "pack" builds, tests and packs the
+# version in build/common.prod.props and uploads the .nupkg/.snupkg files as an artifact (download them for a manual upload to nuget.org).
 # "publish" pushes them with nuget.org Trusted Publishing; it runs only when the "publish"
 # input is ticked and needs:
 #   - a nuget.org Trusted Publishing policy: owner xpleria, repository Xpleria.BitFlow,
 #     workflow file release.yml, environment release;
 #   - a GitHub environment named "release" (add required reviewers there to gate it);
 #   - the repository secret NUGET_USER = the nuget.org profile name (not the email).
-# The first publish of each package is done by hand; use this workflow after that.
+# A tag run never publishes (the input is unset there, and nuget.org's policy can only match
+# a branch ref). The first publish of each package is done by hand; use this workflow after that.
 
 on:
+  push:
+    tags: ["v*"]
   workflow_dispatch:
     inputs:
       publish:
@@ -31,6 +34,11 @@ jobs:
           dotnet-version: |
             8.0.x
             10.0.x
+      - name: Tag matches the version in build/common.prod.props
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          VERSION=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' build/common.prod.props | tr -d '')
+          test "v$VERSION" = "$GITHUB_REF_NAME" || { echo "Tag $GITHUB_REF_NAME does not match version $VERSION"; exit 1; }
       - run: sh tools/ci-linux.sh
         env:
           BITFLOW_REQUIRE_DOCKER: "1"
@@ -38,7 +46,7 @@ jobs:
       - run: ls -l packages
       - uses: actions/upload-artifact@v4
         with:
-          name: packages
+          name: packages-${{ github.ref_name }}
           path: |
             packages/*.nupkg
             packages/*.snupkg
@@ -55,7 +63,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: packages
+          name: packages-${{ github.ref_name }}
           path: packages
       - uses: actions/setup-dotnet@v4
         with:
