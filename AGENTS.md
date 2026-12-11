@@ -8,11 +8,11 @@ Instructions for AI agents working in this repository.
    TypeScript client) and `CHANGELOG.md` for the most recent breaking-change release
    (currently 0.2.0 — the async migration).
 2. Read root `docs/README.md` for the fact-checked, current-state documentation tree,
-   and `agent-docs/README.md` for in-flight work. Two topics are **open** right now,
-   under `agent-docs/02-forge/`: the quality roadmap and the overload-options refactor.
-   Don't assume either is finished because a playbook document exists for it —
-   playbooks describe a plan, not a completed state. Verify against source with the
-   grep commands in each topic's own doc before relying on a status claim, including
+   and `agent-docs/README.md` for in-flight work. The quality roadmap is open under
+   `agent-docs/02-forge/`; the completed overload-options refactor is in
+   `agent-docs/01-lore/04-overload-options-refactor/`. Playbooks describe plans,
+   not necessarily completed state. Verify status against source with the grep
+   commands in each topic's own doc before relying on a status claim, including
    the ones in this file.
 3. `agent-docs/01-lore/` holds finished or superseded planning documents, organised as
    topic subfolders (history), kept verbatim as historical record. Do not edit a
@@ -89,3 +89,6 @@ A change is green only when **both** pass:
    `BitFLow.csproj`) only shows up here. Bitbucket runs it on every push when the workspace
    has build minutes; otherwise run the step's script in `mcr.microsoft.com/dotnet/sdk:10.0`
    with Docker against a copy of the tracked tree.
+
+`sh tools/gate.sh` runs both (needs Docker running; ends with `GATE_EXIT=0` when green).
+Details in `docs/07-build-and-versioning/`.

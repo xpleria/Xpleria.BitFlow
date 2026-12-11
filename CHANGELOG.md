@@ -64,7 +64,6 @@ See `docs/04-data-provider-model/` for the full composition order.
 - Symbol packages: `SymbolsPackageFormat` typo meant `snupkg` was never applied.
 - `AddDbContext` XML docs said transient; the registration is scoped.
 - Provider package descriptions ("Conntector", "PostgresSQL").
-
 - `EntityTable.GetAllAsync` with both `QueryOptions.Count` and `QueryOptions.Predicate` returned
   fewer than `Count` matches: the limit was applied before the predicate. The limit now counts
   matching entities.
@@ -165,10 +164,6 @@ This release converts the entire library to a fully asynchronous, `Task`-/`Value
 - Source generators updated with required `using` statements for compilation.
 
 ### Fixed
-
-- Symbol packages: `SymbolsPackageFormat` typo meant `snupkg` was never applied.
-- `AddDbContext` XML docs said transient; the registration is scoped.
-- Provider package descriptions ("Conntector", "PostgresSQL").
 
 - Source generator compilation errors (missing `using System.Collections.Generic`, `System.Linq`, `System`).
 - `AddQueueProcessor.CompleteAsync` signature and implementation.
