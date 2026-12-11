@@ -165,10 +165,7 @@ public abstract class DbProvider<TKey, TDataType, TEntity, TTable, TReceiver, TS
             ?? throw new ApplicationException($"Unable to find added entity with ID: {entity.Id}");
         dataObject = this.Map(entity);
         await this.StateProvider.AddedAsync(dataObject, cancellationToken).ConfigureAwait(false);
-        foreach (var receiver in this.Receivers)
-        {
-            await receiver.AddedAsync(dataObject, cancellationToken).ConfigureAwait(false);
-        }
+        this.NotifyReceivers((receiver, ct) => receiver.AddedAsync(dataObject, ct));
 
         return entity;
     }
@@ -185,10 +182,7 @@ public abstract class DbProvider<TKey, TDataType, TEntity, TTable, TReceiver, TS
         if (affectedRows > 0)
         {
             await this.StateProvider.AddedRangeAsync(models, cancellationToken).ConfigureAwait(false);
-            foreach (var receiver in this.Receivers)
-            {
-                await receiver.AddedRangeAsync(models, cancellationToken).ConfigureAwait(false);
-            }
+            this.NotifyReceivers((receiver, ct) => receiver.AddedRangeAsync(models, ct));
         }
 
         return affectedRows;
@@ -217,10 +211,7 @@ public abstract class DbProvider<TKey, TDataType, TEntity, TTable, TReceiver, TS
         if (deleted)
         {
             await this.StateProvider.DeletedAsync(deletedObject, cancellationToken).ConfigureAwait(false);
-            foreach (var receiver in this.Receivers)
-            {
-                await receiver.DeletedAsync(deletedObject, cancellationToken).ConfigureAwait(false);
-            }
+            this.NotifyReceivers((receiver, ct) => receiver.DeletedAsync(deletedObject, ct));
         }
 
         return deleted;
@@ -244,10 +235,7 @@ public abstract class DbProvider<TKey, TDataType, TEntity, TTable, TReceiver, TS
         {
             dataObject = this.Map(entity);
             await this.StateProvider.UpdatedAsync(dataObject, cancellationToken).ConfigureAwait(false);
-            foreach (var receiver in this.Receivers)
-            {
-                await receiver.UpdatedAsync(dataObject, cancellationToken).ConfigureAwait(false);
-            }
+            this.NotifyReceivers((receiver, ct) => receiver.UpdatedAsync(dataObject, ct));
         }
 
         return updated;

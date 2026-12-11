@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### ⚠️ Behavioural changes
 
+- **Receivers are notified in the background** (ordered background delivery). Writes queue
+  receiver callbacks on the state provider and return without waiting; one worker per state
+  provider delivers them in write order outside the gate. A throwing receiver is logged and no
+  longer fails the write or skips later receivers, and a receiver may call back into the
+  provider without deadlocking. Code that expects receivers to have run when a write returns
+  must `await provider.FlushNotificationsAsync()`. `IStateProvider` gains `EnqueueNotification`
+  and `FlushNotificationsAsync`; `StateProvider` and the data providers implement
+  `IAsyncDisposable` (drain on dispose, `NotificationDrainTimeout`). State providers should be
+  singletons. `StateProvider.Dispose` no longer disposes the gate.
 - `EntityTable.SaveChangesAsync` now **rethrows** `DbUpdateException` (including
   `DbUpdateConcurrencyException`) after logging it. It previously returned `0`, so a failed
   write looked like "nothing to save" and `DbProvider.AddAsync` replaced the cause with a bare

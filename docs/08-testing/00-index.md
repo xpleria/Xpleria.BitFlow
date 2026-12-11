@@ -21,6 +21,7 @@ Both are in `Xpleria.BitFlow.slnx`, so `dotnet test Xpleria.BitFlow.slnx -c Rele
 | --- | --- |
 | `AsyncMigrationRegressionTests.cs` | Nested `ExecuteThreadSafe` on the state provider does not deadlock; `AddQueueProcessor` flush/dispose/cancellation are bounded; `ExecuteQueryAsync` filtering. |
 | `ProviderAndStateTests.cs` | State provider execution and initialisation; empty receivers; memory provider add/filter/update/delete notifying state and receivers. |
+| `OrderedReceiverDeliveryTests.cs` | Ordered background delivery: write order under concurrent writers, slow and throwing receivers, call-back without deadlock or gate inheritance, flush and disposal. |
 | `MemoryReadOnlyDataProviderTests.cs` | `ExecuteQueryAsync` options, materialisation inside the state gate, cancellation. |
 | `GenericMemoryDataProviderTests.cs` | Add / get / update / delete over the generic memory store, notifications, cancellation. |
 | `FileDataProviderTests.cs` | File-backed provider: folders per model, key parsing (incl. `string` keys), delete. |

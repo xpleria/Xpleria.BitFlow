@@ -74,6 +74,37 @@ looks the row up with `IgnoreQueryFilters()` so an already soft-deleted row can 
 hard-deleted. `DbProvider.DeleteAsync` soft-deletes only when `ITableConfig.SoftDelete` is
 `true` (default: hard delete).
 
+## Receiver notifications (ordered background delivery)
+
+Owner decision 2026-12-11 ("2. B. Ordered background delivery"); implemented in
+`StateProvider` (`src/Xpleria.BitFlow/StateProviders/StateProvider.cs`) and
+`ReadOnlyDataProvider.NotifyReceivers` (``src/Xpleria.BitFlow/Providers/ReadOnlyDataProvider`4.cs``).
+
+- A write (memory, file or EF provider) changes the store, notifies the **state provider
+  inline** (inside the gate, as before), then **queues** one callback per receiver on the state
+  provider's notification queue and returns. It does not wait for receivers.
+- One background worker per state provider runs the queue one notification at a time, outside
+  the gate. Every provider sharing a state provider shares the queue, so receivers see writes
+  in **write order** across all of them. Register the state provider as a singleton.
+- A receiver that throws is logged (`LogError`) and skipped; the write has already succeeded and
+  the remaining receivers still run.
+- A receiver may call back into the provider (read or write); it takes the gate like any other
+  caller. The worker does not inherit the writer's gate (`ExecutionContext.SuppressFlow`).
+- `FlushNotificationsAsync()` (provider or state provider) waits until everything queued before
+  the call is delivered. Tests and request handlers that need "receivers have run" call it.
+  Calling it from a receiver returns at once. Do not call it while holding the gate if a receiver
+  writes back into the provider: the worker would wait for the gate and the gate for the worker.
+- Disposal: provider `DisposeAsync` waits (up to `NotificationDrainTimeout`, 5 s) for the
+  notifications it queued, so receivers resolved from a scope are not used after the scope ends.
+  State provider `DisposeAsync` stops accepting notifications, drains for up to its own
+  `NotificationDrainTimeout`, then cancels the rest. Sync `Dispose` stops accepting without waiting.
+- Receiver callbacks get a token that is cancelled only when state-provider disposal gives up;
+  the writer's own token is not passed on (the write has finished by then).
+
+Tests: `test/Xpleria.BitFlow.UnitTests/OrderedReceiverDeliveryTests.cs` (order under concurrent
+writes, slow receiver not blocking writers, throwing receiver, call-back without deadlock, no gate
+inheritance, flush and disposal behaviour).
+
 ## Read order
 
 Read after `02-async-implementation` (the CRUD methods described here are the async

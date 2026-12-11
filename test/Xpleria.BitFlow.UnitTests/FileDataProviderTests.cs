@@ -56,6 +56,7 @@ public sealed class FileDataProviderTests : IDisposable
         await provider.InitializeFileModelsAsync();
 
         (await ToListAsync(provider.GetAllAsync())).Count.ShouldBe(2);
+        await provider.FlushNotificationsAsync();
         receiver.Added.Count.ShouldBe(2);
     }
 
@@ -69,6 +70,7 @@ public sealed class FileDataProviderTests : IDisposable
         await provider.InitializeFileModelsAsync();
 
         (await ToListAsync(provider.GetAllAsync())).Count.ShouldBe(1);
+        await provider.FlushNotificationsAsync();
         receiver.Added.Count.ShouldBe(1);
     }
 
@@ -107,6 +109,7 @@ public sealed class FileDataProviderTests : IDisposable
         File.Exists(source).ShouldBeFalse();
         File.Exists(Path.Combine(this.ProviderFolder, "report", "report.txt")).ShouldBeTrue();
         (await provider.GetOneAsync(1)).FileName.ShouldBe("report.txt");
+        await provider.FlushNotificationsAsync();
         receiver.Added.ShouldHaveSingleItem().Id.ShouldBe(1);
     }
 
@@ -153,6 +156,7 @@ public sealed class FileDataProviderTests : IDisposable
         key.ShouldBe(5);
         File.Exists(file).ShouldBeTrue();
         (await provider.GetOneAsync(5)).FileName.ShouldBe("delta.txt");
+        await provider.FlushNotificationsAsync();
         receiver.Added.ShouldHaveSingleItem().Id.ShouldBe(5);
     }
 
@@ -202,6 +206,7 @@ public sealed class FileDataProviderTests : IDisposable
         var provider = this.CreateProvider<int>(out var receiver);
 
         (await provider.DeleteAsync(99)).ShouldBeFalse();
+        await provider.FlushNotificationsAsync();
         receiver.Deleted.ShouldBeEmpty();
     }
 
@@ -216,6 +221,7 @@ public sealed class FileDataProviderTests : IDisposable
 
         Directory.Exists(folder).ShouldBeFalse();
         (await provider.GetOneAsync(key)).ShouldBeNull();
+        await provider.FlushNotificationsAsync();
         receiver.Deleted.ShouldHaveSingleItem().Id.ShouldBe(key);
     }
 
@@ -230,6 +236,7 @@ public sealed class FileDataProviderTests : IDisposable
 
         Directory.Exists(Path.Combine(this.ProviderFolder, "old")).ShouldBeFalse();
         File.Exists(Path.Combine(this.ProviderFolder, "new", "new.txt")).ShouldBeTrue();
+        await provider.FlushNotificationsAsync();
         receiver.Updated.ShouldHaveSingleItem().Id.ShouldBe(key);
     }
 
@@ -240,6 +247,7 @@ public sealed class FileDataProviderTests : IDisposable
         var stray = this.WriteExternalFile("stray.txt");
 
         (await provider.UpdateAsync(new KeyedFileModel<int>(99, stray))).ShouldBeFalse();
+        await provider.FlushNotificationsAsync();
         receiver.Updated.ShouldBeEmpty();
     }
 
@@ -263,6 +271,7 @@ public sealed class FileDataProviderTests : IDisposable
 
         Directory.Exists(Path.Combine(this.ProviderFolder, "first")).ShouldBeFalse();
         File.Exists(Path.Combine(this.ProviderFolder, "fresh", "fresh.txt")).ShouldBeTrue();
+        await provider.FlushNotificationsAsync();
         receiver.Updated.ShouldHaveSingleItem().Id.ShouldBe(key);
     }
 

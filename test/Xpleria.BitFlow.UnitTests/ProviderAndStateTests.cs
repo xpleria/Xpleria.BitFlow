@@ -122,6 +122,7 @@ public class ProviderAndStateTests
         provider.TestStateProvider.DeletedCalls.ShouldBe(1);
         provider.TestStateProvider.AddedCalls.ShouldBe(1);
         provider.TestStateProvider.AddedRangeCalls.ShouldBe(0);
+        await provider.FlushNotificationsAsync();
         provider.Receiver.UpdatedCalls.ShouldBe(1);
         provider.Receiver.DeletedCalls.ShouldBe(1);
     }

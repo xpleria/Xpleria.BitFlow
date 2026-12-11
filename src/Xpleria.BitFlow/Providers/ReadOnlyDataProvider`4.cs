@@ -24,13 +24,22 @@ using Xpleria.BitFlow.StateProviders;
 /// <typeparam name="TDataType">The type of data that the provider manages.</typeparam>
 /// <typeparam name="TReceiver">The type of the receiver for the data type.</typeparam>
 /// <typeparam name="TStateProvider">The type of the state provider that manages the state for the data type.</typeparam>
+/// <remarks>
+/// Receivers are notified by ordered background delivery: a write queues its receiver callbacks
+/// on the state provider's notification queue (<see cref="NotifyReceivers"/>) and returns without
+/// waiting for them. Receivers see every write once, in write order, outside the gate. A receiver
+/// that throws is logged and does not affect the write or the other receivers. Call
+/// <see cref="FlushNotificationsAsync"/> to wait for delivery.
+/// </remarks>
 [GenerateGenericArity(
     receiver: "global::Xpleria.BitFlow.Receivers.IReadOnlyDataReceiver<TDataType>",
     stateProvider: "global::Xpleria.BitFlow.StateProviders.IReadOnlyStateProvider<TDataType>")]
-public abstract class ReadOnlyDataProvider<TKey, TDataType, TReceiver, TStateProvider> : IReadOnlyDataProvider<TKey, TDataType>
+public abstract class ReadOnlyDataProvider<TKey, TDataType, TReceiver, TStateProvider> : IReadOnlyDataProvider<TKey, TDataType>, IDisposable, IAsyncDisposable
     where TReceiver : IReadOnlyDataReceiver<TDataType>
     where TStateProvider : IReadOnlyStateProvider<TDataType>
 {
+    private bool hasQueuedNotifications;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="ReadOnlyDataProvider{TKey, TDataType, TReceiver, TStateProvider}"/> class.
     /// </summary>
@@ -52,6 +61,12 @@ public abstract class ReadOnlyDataProvider<TKey, TDataType, TReceiver, TStatePro
     }
 
     /// <summary>
+    /// Gets or sets how long <see cref="DisposeAsync"/> waits for this provider's queued receiver
+    /// notifications before it stops waiting (they are still delivered in the background).
+    /// </summary>
+    public TimeSpan NotificationDrainTimeout { get; set; } = TimeSpan.FromSeconds(5);
+
+    /// <summary>
     /// Gets the dependency injection service provider.
     /// </summary>
     protected IServiceProvider ServiceProvider { get; }
@@ -71,6 +86,36 @@ public abstract class ReadOnlyDataProvider<TKey, TDataType, TReceiver, TStatePro
     /// </summary>
     protected TStateProvider StateProvider { get; }
 
+    /// <summary>
+    /// Waits until every receiver notification queued before this call has been delivered.
+    /// </summary>
+    /// <param name="cancellationToken">Cancels the wait, not the delivery.</param>
+    /// <returns>A task that completes when the earlier notifications are delivered.</returns>
+    public Task FlushNotificationsAsync(CancellationToken cancellationToken = default) =>
+        this.StateProvider.FlushNotificationsAsync(cancellationToken);
+
+    /// <summary>
+    /// Releases resources without waiting: queued notifications are still delivered in the
+    /// background. Prefer <see cref="DisposeAsync"/>, which waits for them.
+    /// </summary>
+    public void Dispose()
+    {
+        this.Dispose(true);
+        GC.SuppressFinalize(this);
+    }
+
+    /// <summary>
+    /// Waits (up to <see cref="NotificationDrainTimeout"/>) for the receiver notifications this
+    /// instance queued, so receivers resolved from a scope are not used after the scope ends.
+    /// </summary>
+    /// <returns>A task that completes when disposal is done.</returns>
+    public async ValueTask DisposeAsync()
+    {
+        await this.DisposeAsyncCore().ConfigureAwait(false);
+        this.Dispose(false);
+        GC.SuppressFinalize(this);
+    }
+
     /// <inheritdoc/>
     public abstract Task<TKey> AddAsync(TDataType dataObject, CancellationToken cancellationToken = default);
 
@@ -82,6 +127,80 @@ public abstract class ReadOnlyDataProvider<TKey, TDataType, TReceiver, TStatePro
 
     /// <inheritdoc/>
     public abstract IAsyncEnumerable<TDataType> GetAllAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Queues one receiver callback per receiver for ordered background delivery. Call it from
+    /// inside the gate, after the write, so the queue order is the write order.
+    /// </summary>
+    /// <param name="notify">The callback, for example
+    /// <c>(receiver, ct) =&gt; receiver.AddedAsync(item, ct)</c>.</param>
+    protected void NotifyReceivers(Func<TReceiver, CancellationToken, Task> notify)
+    {
+        if (notify is null)
+        {
+            throw new ArgumentNullException(nameof(notify));
+        }
+
+        if (this.Receivers.Count == 0)
+        {
+            return;
+        }
+
+        var receivers = this.Receivers;
+        var logger = this.Logger;
+        this.hasQueuedNotifications = true;
+        this.StateProvider.EnqueueNotification(async cancellationToken =>
+        {
+            foreach (var receiver in receivers)
+            {
+                try
+                {
+                    await notify(receiver, cancellationToken).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    throw;
+                }
+                catch (Exception e)
+                {
+                    logger.LogError(e, "Receiver {receiver} failed while handling a notification. {message}", receiver?.GetType().FullName, e.Message);
+                }
+            }
+        });
+    }
+
+    /// <summary>
+    /// Releases resources.
+    /// </summary>
+    /// <param name="disposing">Whether this is called from <see cref="Dispose()"/>.</param>
+    protected virtual void Dispose(bool disposing)
+    {
+    }
+
+    /// <summary>
+    /// Waits, bounded by <see cref="NotificationDrainTimeout"/>, for queued notifications.
+    /// </summary>
+    /// <returns>A task that completes when the wait is over.</returns>
+    protected virtual async ValueTask DisposeAsyncCore()
+    {
+        if (!this.hasQueuedNotifications)
+        {
+            return;
+        }
+
+        using var timeout = new CancellationTokenSource(this.NotificationDrainTimeout);
+        try
+        {
+            await this.StateProvider.FlushNotificationsAsync(timeout.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            this.Logger.LogWarning("Receiver notifications were not delivered within {timeout}; disposal stops waiting.", this.NotificationDrainTimeout);
+        }
+        catch (ObjectDisposedException)
+        {
+        }
+    }
 
     /// <summary>
     /// This method is called inside the state provider gate and is called only once.
