@@ -1,7 +1,7 @@
 #!/bin/sh
 # The merge gate: clean Release build (analyzers run with warnings as errors),
-# the unit tests on every target framework, then the pipeline's "Build and Test"
-# step in Linux Docker (tools/ci-local.sh).
+# every test project on every target framework, then tools/ci-linux.sh (the GitHub
+# Actions Linux job) in Linux Docker (tools/ci-local.sh).
 #
 #   sh tools/gate.sh              # everything
 #   SKIP_LINUX=1 sh tools/gate.sh # Windows/host only, e.g. when Docker is not running
