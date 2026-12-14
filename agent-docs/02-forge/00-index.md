@@ -10,7 +10,7 @@ the work itself rather than a date or session.
 
 | # | Folder | Covers | Status |
 | - | --- | --- | --- |
-| 03 | `03-quality-roadmap/` | The quality pass approved after the 2026-12-04 assessment: build/CI repair, correctness fixes, LTS-only targets + CPM, coverage, query-API cleanup. | In progress — see the topic's progress file. |
+| 03 | `03-quality-roadmap/` | The quality pass approved after the 2026-12-04 assessment: build/CI repair, correctness fixes, LTS-only targets + CPM, coverage, query-API cleanup. | forge: active — Phases 0–6 done; close-out pending. |
 
 `01-lamar-decoupling/` finished (PR #4) and moved to `01-lore/03-lamar-decoupling/`; the
 number is not reused. `02-overload-options-refactor/` completed and moved to `01-lore/04-overload-options-refactor/`; its number is not reused.

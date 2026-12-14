@@ -1,5 +1,8 @@
 # Client/server contract generation
 
+- **Status:** horizon: idea
+- **Note:** The wire contract is hand-written today (`docs/06-typescript-client/0010-wire-contract.md`); generation waits for an owner decision.
+
 ## Idea
 
 The original overhaul raised generating shared contracts between client and server.

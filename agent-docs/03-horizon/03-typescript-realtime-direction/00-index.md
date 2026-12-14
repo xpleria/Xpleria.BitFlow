@@ -1,5 +1,8 @@
 # TypeScript client and real-time sync
 
+- **Status:** horizon: superseded
+- **Note:** The owner decided the direction and it shipped in 0.2.0: `Xpleria.BitFlow.SignalR` plus the npm client `@xpleria/bit-flow` (see `docs/06-typescript-client/`). This folder goes at the next close-out.
+
 ## Idea
 
 The TypeScript sources reference missing client files and there is no .NET hub in this repository.
