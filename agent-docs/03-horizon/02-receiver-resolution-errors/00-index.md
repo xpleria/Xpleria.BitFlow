@@ -1,5 +1,8 @@
 # Receiver resolution errors
 
+- **Status:** horizon: idea
+- **Note:** Waits for an error-handling policy. Receiver *callback* failures are already isolated and logged (ordered delivery, 0.2.0); resolution failures are not.
+
 ## Idea
 
 The read-only provider has a TODO to add try/catch around receiver resolution.

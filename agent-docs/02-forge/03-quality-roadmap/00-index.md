@@ -1,6 +1,9 @@
 # 03-quality-roadmap
 
-**Status: in progress.** The quality pass approved after the 2026-12-04 assessment:
+- **Status:** forge: active
+- **Note:** Phases 0–5 done, Phase 6 release automation done (0.2.0 tagged, GitHub Actions); close-out to `01-lore/` pending.
+
+The quality pass approved after the 2026-12-04 assessment:
 build/CI repair, correctness fixes, LTS-only targets with Central Package Management,
 test coverage, and the query-API cleanup (Phases 0–4, autonomous). Phases 5–6 wait for
 an owner decision.

@@ -1,5 +1,8 @@
 # Project count
 
+- **Status:** horizon: idea
+- **Note:** Waits for an owner decision on project consolidation.
+
 ## Idea
 
 The original overhaul raised reducing the number of projects separately from framework targets.

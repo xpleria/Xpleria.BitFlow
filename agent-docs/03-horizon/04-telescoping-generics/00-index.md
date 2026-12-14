@@ -1,5 +1,8 @@
 # Telescoping generics
 
+- **Status:** horizon: idea
+- **Note:** Waits for an owner decision on further API simplification.
+
 ## Idea
 
 The original overhaul raised the telescoping-generics pattern; generated lower-arity wrappers now exist.
